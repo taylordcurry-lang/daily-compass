@@ -374,6 +374,40 @@ label.btn { cursor: pointer; display: inline-block; }
 .tray form { flex-basis: 100%; }
 footer { font-size: .82rem; color: var(--muted); text-align: center; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Work: a quick log, projects with one next step, follow-ups owed, and a copyable summary for reviews. */
+.homebtn.work { --tint: var(--good-soft); --strong: var(--good); }
+.wform { display: grid; gap: 10px; }
+.wform .chip, .editor .chip { cursor: pointer; }
+.wmore { justify-self: start; font-size: .9rem; }
+.wentry { flex-direction: column; gap: 6px !important; }
+.wentry .wkind { align-self: flex-start; margin-top: 0; }
+.wentry, .wowe { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-2); border-radius: 16px; padding: 12px 14px; }
+.wmain { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.wtext { font-weight: 700; overflow-wrap: anywhere; }
+.wimpact { font-size: .88rem; color: var(--ink); border-left: 3px solid var(--good); padding-left: 8px; overflow-wrap: anywhere; }
+.wproj { font-size: .8rem; font-weight: 800; color: var(--muted); }
+.wentry .tools, .wproject .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.wkind { flex: none; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border-radius: 99px; padding: 3px 9px; margin-top: 2px; background: var(--any); color: var(--any-strong); white-space: nowrap; }
+.wkind.win, .wkind.shipped { background: var(--good-soft); color: var(--good); }
+.wkind.meeting { background: var(--pm); color: var(--pm-strong); }
+.wkind.helped { background: var(--am); color: var(--am-strong); }
+.wkind.fixed, .wkind.learned { background: var(--accent-soft); color: var(--accent); }
+.wkind.done { background: var(--good-soft); color: var(--good); }
+.wproject { background: var(--surface-2); border-radius: 18px; padding: 14px 16px; display: grid; gap: 10px; }
+.wproject.waiting { background: none; border: 1.5px dashed var(--line); }
+.wproject.done { opacity: .8; }
+.wpmain { display: grid; gap: 4px; }
+.wpmain b { font-family: var(--display); font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.wpmain small { color: var(--muted); font-weight: 600; }
+.wnext { font-weight: 700; overflow-wrap: anywhere; } .wnext .upnext { color: var(--good); margin-right: 4px; }
+.wnext-add { justify-self: start; padding: 0; }
+.wpill { justify-self: start; font-size: .75rem; font-weight: 800; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; }
+.wcheck { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--good); background: none; padding: 0; }
+.wcheck:hover { background: var(--good-soft); }
+.wowe .linkbtn { flex: none; }
+.wprev { margin-top: 10px; font: .85rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; white-space: pre-wrap; }
+.wbanner { box-shadow: 0 0 0 2px var(--good-soft), var(--shadow); }
+.wbanner .note .linkbtn { padding: 0; }
 </style>
 </head>
 <body>
@@ -405,9 +439,13 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     <div id="trayBanner" hidden></div>
     <div id="apptBanner" hidden></div>
     <div id="billBanner" hidden></div>
+    <div id="workBanner" hidden></div>
     <div id="panel"></div>
     <div id="bonus"></div>
   </section>
+
+  <!-- WORK: rendered by renderWork() -->
+  <section id="tab-work" hidden style="display:grid;gap:16px"></section>
 
   <!-- HABITS: rendered by renderHabits() -->
   <section id="tab-habits" hidden style="display:grid;gap:14px"></section>
@@ -569,15 +607,16 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     load() {
       const days = {};
       Object.entries(this.local("days") || {}).forEach(([k, d]) => { days[k] = { ...emptyDay(), ...d }; });
-      return { config: this.local("config") || structuredClone(DEFAULT_CONFIG), days, money: { ...structuredClone(DEFAULT_MONEY), ...(this.local("money") || {}) }, appts: { ...structuredClone(DEFAULT_APPTS), ...(this.local("appts") || {}) } };
+      return { config: this.local("config") || structuredClone(DEFAULT_CONFIG), days, money: { ...structuredClone(DEFAULT_MONEY), ...(this.local("money") || {}) }, appts: { ...structuredClone(DEFAULT_APPTS), ...(this.local("appts") || {}) }, work: { ...structuredClone(DEFAULT_WORK), ...(this.local("work") || {}) } };
     },
     saveConfig(cfg) { setSaved(this.local("config", cfg)); },
     saveMoney(m) { setSaved(this.local("money", m)); },
     saveAppts(a) { setSaved(this.local("appts", a)); },
+    saveWork(w) { setSaved(this.local("work", w)); },
     saveDay() { setSaved(this.local("days", state.days)); }
   };
 
-  const state = { vault: store.local("notesIndex"), ntActive: (() => { try { return localStorage.getItem("dc:vaultActive"); } catch { return null; } })(), config: structuredClone(DEFAULT_CONFIG), days: {}, money: structuredClone(DEFAULT_MONEY), appts: structuredClone(DEFAULT_APPTS), apptForm: null, who: "all", billForm: null, confirm: null, cur: todayKey(), tab: "today", slot: null, metric: "sleep", editing: false, openRoutines: new Set() };
+  const state = { vault: store.local("notesIndex"), ntActive: (() => { try { return localStorage.getItem("dc:vaultActive"); } catch { return null; } })(), config: structuredClone(DEFAULT_CONFIG), days: {}, money: structuredClone(DEFAULT_MONEY), appts: structuredClone(DEFAULT_APPTS), work: { projects: [], log: [], owed: [], quiet: "" }, apptForm: null, who: "all", billForm: null, confirm: null, cur: todayKey(), tab: "today", slot: null, metric: "sleep", editing: false, openRoutines: new Set() };
   const day = k => state.days[k] || emptyDay();
   const touchDay = k => { if (!state.days[k]) state.days[k] = emptyDay(); return state.days[k]; };
   const commitDay = k => { state.days[k].updated = Date.now(); store.saveDay(); sync?.markDirty("day", k); sync?.soon(); };
@@ -588,7 +627,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   const SUPABASE = { url: "https://gochqwitzjkqkuvvgctn.supabase.co", key: "sb_publishable_5FxJaXrUGlt8gHc31S4NpQ_CZ2H0jNu" };
   let sync = null;
   const syncCode = () => { try { return localStorage.getItem("dc:syncCode") || ""; } catch { return ""; } };
-  const syncLocal = (kind, id) => kind === "day" ? (state.days[id] ? { data: state.days[id], updated: state.days[id].updated || 0 } : null) : kind === "config" && id === "main" ? { data: state.config, updated: state.config.updated || 0 } : kind === "config" && id === "money" ? { data: state.money, updated: state.money.updated || 0 } : kind === "config" && id === "appts" ? { data: state.appts, updated: state.appts.updated || 0 } : kind === "config" && id === "notes" ? (state.vault ? { data: state.vault, updated: state.vault.updated || 0 } : null) : null;
+  const syncLocal = (kind, id) => kind === "day" ? (state.days[id] ? { data: state.days[id], updated: state.days[id].updated || 0 } : null) : kind === "config" && id === "main" ? { data: state.config, updated: state.config.updated || 0 } : kind === "config" && id === "money" ? { data: state.money, updated: state.money.updated || 0 } : kind === "config" && id === "appts" ? { data: state.appts, updated: state.appts.updated || 0 } : kind === "config" && id === "work" ? { data: state.work, updated: state.work.updated || 0 } : kind === "config" && id === "notes" ? (state.vault ? { data: state.vault, updated: state.vault.updated || 0 } : null) : null;
   function applyRemote(rows) {
     for (const r of rows) {
       // The Obsidian folder list only ever comes from the PC; the phone never sends it back.
@@ -598,8 +637,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       // Bills and savings travel as a second config item, so the Supabase table needs no change; appointments are a third.
       else if (r.kind === "config" && r.id === "money") state.money = { ...structuredClone(DEFAULT_MONEY), ...r.data, updated: r.updated };
       else if (r.kind === "config" && r.id === "appts") state.appts = { ...structuredClone(DEFAULT_APPTS), ...r.data, updated: r.updated };
+      else if (r.kind === "config" && r.id === "work") state.work = { ...structuredClone(DEFAULT_WORK), ...r.data, updated: r.updated };
     }
-    store.saveConfig(state.config); store.saveDay(); store.saveMoney(state.money); store.saveAppts(state.appts);
+    store.saveConfig(state.config); store.saveDay(); store.saveMoney(state.money); store.saveAppts(state.appts); store.saveWork(state.work);
     rerender();
   }
   // Remote changes repaint the open tab, but never while you're typing in a field.
@@ -632,11 +672,12 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     sync = CompassSync.create({
       transport: CompassSync.supabaseTransport({ ...SUPABASE, code }),
       getLocal: syncLocal,
-      allLocal: () => [{ kind: "config", id: "main" }, ...(state.money.updated ? [{ kind: "config", id: "money" }] : []), ...(state.appts.updated ? [{ kind: "config", id: "appts" }] : []), ...Object.keys(state.days).filter(k => state.days[k].updated).map(id => ({ kind: "day", id }))],
+      allLocal: () => [{ kind: "config", id: "main" }, ...(state.money.updated ? [{ kind: "config", id: "money" }] : []), ...(state.appts.updated ? [{ kind: "config", id: "appts" }] : []), ...(state.work.updated ? [{ kind: "config", id: "work" }] : []), ...Object.keys(state.days).filter(k => state.days[k].updated).map(id => ({ kind: "day", id }))],
       applyRemote, onStatus: syncStatus
     });
     if (state.money.updated) sync.markDirty("config", "money"); // money added after this device first synced
     if (state.appts.updated) sync.markDirty("config", "appts"); // same for appointments
+    if (state.work.updated) sync.markDirty("config", "work"); // and the work log
     if (bonusSeeded) sync.markDirty("config", "main"); // the starter bonus list goes to the PC
     sync.start();
   }
@@ -647,7 +688,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
 
   // ---------- backup ----------
   function exportBackup() {
-    const blob = new Blob([JSON.stringify({ app: "daily-compass", v: 1, exported: new Date().toISOString(), config: state.config, days: state.days, money: state.money, appts: state.appts }, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "daily-compass", v: 1, exported: new Date().toISOString(), config: state.config, days: state.days, money: state.money, appts: state.appts, work: state.work }, null, 1)], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `life-os-backup-${todayKey()}.json` });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -663,6 +704,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       Object.entries(data.days).forEach(([k, d]) => { state.days[k] = { ...emptyDay(), ...d }; });
       if (data.money) { state.money = { ...structuredClone(DEFAULT_MONEY), ...data.money }; store.saveMoney(state.money); }
       if (data.appts) { state.appts = { ...structuredClone(DEFAULT_APPTS), ...data.appts }; store.saveAppts(state.appts); }
+      if (data.work) { state.work = { ...structuredClone(DEFAULT_WORK), ...data.work }; store.saveWork(state.work); }
       store.saveConfig(state.config); store.saveDay();
       $("#backupNote").textContent = `Restored ${n} day${n === 1 ? "" : "s"}.`;
       renderWeek();
@@ -801,7 +843,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     </section>`;
   }
 
-  function renderToday() { renderDayNav(); renderTrayBanner(); renderApptBanner(); renderBillBanner(); renderPanel(); renderBonus(); }
+  function renderToday() { renderDayNav(); renderTrayBanner(); renderApptBanner(); renderBillBanner(); renderWorkBanner(); renderPanel(); renderBonus(); }
 
   // ---------- HABITS ----------
   // Just the routines: every part of the day on one page, no banners, logs, or bonus. Finished parts fold away.
@@ -1247,6 +1289,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   // The landing page: one big button per section, each with a one-line status, that drills into the section.
   const SECTIONS = [
     { id: "today", name: "Today" },
+    { id: "work", name: "Work" },
     { id: "habits", name: "Habits" },
     { id: "money", name: "Finances" },
     { id: "appts", name: "Appointments" },
@@ -1260,6 +1303,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   const SECTION_ICONS = {
     today: svg(`<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>`),
     habits: svg(`<path d="M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17M12.5 7h7.5M12.5 13h7.5M12.5 19h7.5"/>`),
+    work: svg(`<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18M11 13v2h2v-2"/>`),
     money: svg(`<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>`),
     appts: svg(`<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14h3"/>`),
     path: svg(`<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>`),
@@ -1288,6 +1332,10 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         const review = A().items.filter(a => a.status === "review").length;
         const next = A().items.filter(a => a.status === "approved" && daysUntil(a.date) >= 0).sort(byWhen)[0];
         return [next ? `Next: ${next.title}, ${shortDay(next.date)}` : "Nothing coming up", review ? `${review} to review` : ""].filter(Boolean).join(" · ");
+      }
+      if (id === "work") {
+        const n = W().log.filter(e => e.date >= weekStart()).length, owed = W().owed.filter(o => !o.done).length;
+        return !W().log.length && !W().projects.length ? "Log wins, meetings and projects for review time" : [`${plural(n, "thing")} logged this week`, owed ? `${owed} owed` : ""].filter(Boolean).join(" · ");
       }
       if (id === "week") { const w = weekData(); return `${w.logged.length} of 7 days checked in${w.habitPct !== null ? ` · ${w.habitPct}% of habits` : ""}`; }
       if (id === "trends") return "Sleep, steps, mood, and habits over 30 days";
@@ -1366,9 +1414,280 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         <div class="note">Check these off under Bonus on Today. They count toward your growth here and never against you.</div></div>`;
   }
 
+  // ---------- WORK ----------
+  // A low-effort work log for brains that forget what they did by Friday. One box to jot what happened,
+  // projects that each carry one small next step, follow-ups you owe people, and a summary you can copy
+  // straight into a 1:1 or a merit review. Nothing here counts against you: no streaks, no overdue.
+  const DEFAULT_WORK = { projects: [], log: [], owed: [], quiet: "" };
+  const W = () => state.work;
+  const saveWork = () => { state.work.updated = Date.now(); store.saveWork(state.work); sync?.markDirty("config", "work"); sync?.soon(); };
+  const workChanged = () => { saveWork(); renderWorkBanner(); if (state.tab === "work") renderWork(); };
+  const WORK_KINDS = [
+    { id: "win", name: "Win", hint: "Shipped it, got a thank-you, hit a goal…" },
+    { id: "progress", name: "Progress", hint: "Drafted, built, tested, sent, moved something forward…" },
+    { id: "meeting", name: "Meeting", hint: "Who and what, e.g. Weekly sync with Dana on the Q1 plan" },
+    { id: "helped", name: "Helped someone", hint: "Who, and what you helped with" },
+    { id: "fixed", name: "Fixed a problem", hint: "What broke and how you sorted it" },
+    { id: "learned", name: "Learned", hint: "A tool, skill or process you picked up" }
+  ];
+  // "done" entries come from finishing a follow-up or a project; they aren't picked by hand.
+  const KIND_NAME = { ...Object.fromEntries(WORK_KINDS.map(k => [k.id, k.name])), done: "Followed through", shipped: "Finished project" };
+  const kindHint = id => WORK_KINDS.find(k => k.id === id)?.hint || "";
+  const projName = id => W().projects.find(p => p.id === id)?.name || "";
+  const activeProjects = () => W().projects.filter(p => p.status !== "done");
+  const newest = list => list.slice().sort((a, z) => z.date === a.date ? (z.at || 0) - (a.at || 0) : z.date.localeCompare(a.date));
+  const weekStart = (k = todayKey()) => shift(k, -((fromKey(k).getDay() + 6) % 7)); // Monday
+  const quarterStart = (k = todayKey()) => { const d = fromKey(k); return keyOf(new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1)); };
+  const WORK_RANGES = [
+    ["week", "This week", () => weekStart()],
+    ["2w", "Last 2 weeks", () => shift(todayKey(), -13)],
+    ["quarter", "This quarter", () => quarterStart()],
+    ["year", "This year", () => `${todayKey().slice(0, 4)}-01-01`],
+    ["12m", "Last 12 months", () => shift(todayKey(), -364)]
+  ];
+  const plural = (n, w, ws = w + "s") => `${n} ${n === 1 ? w : ws}`;
+  const logWork = e => { W().log.push({ id: "w-" + uid(), date: todayKey(), at: Date.now(), ...e }); };
+
+  function workEntryRow(e) {
+    if (state.workEdit === e.id) return workFormHtml(e);
+    const p = projName(e.project), id = esc(e.id);
+    return `<div class="wentry">
+      <span class="wkind ${esc(e.kind)}">${esc(KIND_NAME[e.kind] || "Note")}</span>
+      <div class="wmain"><span class="wtext">${esc(e.text)}</span>
+        ${e.impact ? `<span class="wimpact">${esc(e.impact)}</span>` : ""}
+        ${p ? `<span class="wproj">${esc(p)}</span>` : ""}
+        <div class="tools"><button class="linkbtn" data-w-edit="${id}">Edit</button><button class="linkbtn danger" data-w-del="${id}">${state.confirm === "w:" + e.id ? "Tap again to remove" : "Remove"}</button></div></div>
+    </div>`;
+  }
+
+  // The capture form. New entries keep it to one box; the rest hides under "More" so it's never in the way.
+  function workFormHtml(e = {}) {
+    const isNew = !e.id, kind = e.kind || state.workKind || "win", projects = activeProjects().concat(e.project && !activeProjects().some(p => p.id === e.project) ? W().projects.filter(p => p.id === e.project) : []);
+    const more = !isNew || state.workMore;
+    return `<form class="${isNew ? "wform" : "editor"}" id="${isNew ? "workLog" : "workEditForm"}">
+      ${isNew ? "" : `<h3>Edit entry</h3>`}
+      ${e.kind === "done" || e.kind === "shipped" ? `<input type="hidden" id="wl-kind" value="${esc(kind)}">` : `<div class="chips" role="group" aria-label="What kind">${WORK_KINDS.map(k => `<button type="button" class="chip" data-w-kind="${k.id}" aria-pressed="${k.id === kind}">${k.name}</button>`).join("")}</div>
+      <input type="hidden" id="wl-kind" value="${esc(kind)}">`}
+      <div class="metric"><label for="wl-text">${isNew ? "What happened?" : "What"}</label>
+        <input class="field" id="wl-text" required maxlength="240" autocomplete="off" placeholder="${esc(kindHint(kind))}" value="${esc(e.text || "")}"></div>
+      <div class="metric" id="wl-owe-row" ${kind === "meeting" && isNew ? "" : "hidden"}><label for="wl-owe">Anything you owe someone after it? (optional)</label>
+        <input class="field" id="wl-owe" maxlength="160" autocomplete="off" placeholder="Send Dana the deck by Friday"></div>
+      ${projects.length ? `<div class="metric"><label for="wl-proj">Project (optional)</label><select class="field" id="wl-proj"><option value="">None</option>${projects.map(p => `<option value="${esc(p.id)}" ${p.id === (e.project ?? state.workProj) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>` : ""}
+      ${more ? `<div class="metric"><label for="wl-impact">Why it mattered (optional, gold for reviews)</label>
+          <input class="field" id="wl-impact" maxlength="240" autocomplete="off" placeholder="Saved 2 hours a week, unblocked the team, a number if you have one" value="${esc(e.impact || "")}"></div>
+        <div class="metric"><label for="wl-date">When</label><input class="field" id="wl-date" type="date" max="${todayKey()}" value="${esc(e.date || todayKey())}"></div>`
+        : `<button type="button" class="linkbtn wmore" data-w-more="1">+ Why it mattered, or a different day</button>`}
+      <div class="addrow"><button class="btn" type="submit">${isNew ? "Log it" : "Save"}</button>${isNew ? "" : `<button class="btn ghost" type="button" data-w-cancel="1">Cancel</button>`}</div>
+    </form>`;
+  }
+
+  function projectRow(p) {
+    const id = esc(p.id), n = W().log.filter(e => e.project === p.id).length;
+    if (state.workProjEdit === p.id) return `<form class="editor" id="projEditForm">
+      <h3>Edit project</h3>
+      <div class="metric"><label for="pe-name">Name</label><input class="field" id="pe-name" required maxlength="80" value="${esc(p.name)}"></div>
+      <div class="metric"><label for="pe-next">Next tiny step</label><input class="field" id="pe-next" maxlength="160" placeholder="Something you could start in 5 minutes" value="${esc(p.next || "")}"></div>
+      <div class="metric"><label for="pe-why">What it's for (optional, helps at review time)</label><input class="field" id="pe-why" maxlength="200" placeholder="Cut onboarding time, a request from leadership…" value="${esc(p.why || "")}"></div>
+      <div class="addrow"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-w-proj-cancel="1">Cancel</button>
+        <button class="linkbtn danger" type="button" data-w-proj-del="${id}">${state.confirm === "wp:" + p.id ? "Tap again to delete" : "Delete project"}</button></div>
+    </form>`;
+    if (p.status === "done") return `<div class="wproject done"><div class="wpmain"><b>${esc(p.name)}</b><small>Finished ${p.doneOn ? fmt(p.doneOn, { month: "short", day: "numeric", year: "numeric" }) : ""} · ${plural(n, "entry", "entries")}</small></div>
+      <div class="tools"><button class="linkbtn" data-w-proj-reopen="${id}">Reopen</button></div></div>`;
+    const waiting = p.status === "waiting";
+    return `<div class="wproject ${waiting ? "waiting" : ""}">
+      <div class="wpmain"><b>${esc(p.name)}</b>${waiting ? `<span class="wpill">Waiting on someone</span>` : ""}
+        ${p.next ? `<span class="wnext"><span class="upnext">Next</span> ${esc(p.next)}</span>` : `<button class="linkbtn wnext-add" data-w-proj-edit="${id}">+ Add one tiny next step</button>`}
+        <small>${n ? `${plural(n, "entry", "entries")} logged` : "Nothing logged yet"}</small></div>
+      <div class="tools">
+        <button class="linkbtn" data-w-proj-log="${id}">Log progress</button>
+        <button class="linkbtn" data-w-proj-wait="${id}">${waiting ? "Back to active" : "Waiting"}</button>
+        <button class="linkbtn" data-w-proj-edit="${id}">Edit</button>
+        <button class="paybtn" data-w-proj-done="${id}">${state.confirm === "wd:" + p.id ? "Tap to confirm" : "Finished ✓"}</button></div>
+    </div>`;
+  }
+
+  // Plain text for pasting into a 1:1 doc, a self-review form or an email. Wins first, then by project.
+  function workSummary(rangeId) {
+    const r = WORK_RANGES.find(x => x[0] === rangeId) || WORK_RANGES[0], from = r[2](), t = todayKey();
+    const items = W().log.filter(e => e.date >= from && e.date <= t).sort((a, z) => a.date.localeCompare(z.date) || (a.at || 0) - (z.at || 0));
+    const counts = Object.keys(KIND_NAME).map(k => [k, items.filter(e => e.kind === k).length]).filter(([, n]) => n);
+    const line = e => `- ${fmt(e.date, { month: "short", day: "numeric" })}: ${e.text}${projName(e.project) ? ` [${projName(e.project)}]` : ""}${e.impact ? ` (why it mattered: ${e.impact})` : ""}`;
+    const wins = items.filter(e => e.kind === "win");
+    const finished = W().projects.filter(p => p.status === "done" && p.doneOn >= from && p.doneOn <= t);
+    const out = [`Work highlights · ${r[1]} (${fmt(from, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(t, { month: "short", day: "numeric", year: "numeric" })})`];
+    out.push(items.length ? `${plural(items.length, "thing")} logged: ${counts.map(([k, n]) => `${n} ${KIND_NAME[k].toLowerCase()}`).join(", ")}` : "Nothing logged in this stretch yet.");
+    if (finished.length) out.push("", "PROJECTS FINISHED", ...finished.map(p => `- ${p.name}${p.why ? `: ${p.why}` : ""}`));
+    if (wins.length) out.push("", "WINS", ...wins.map(line));
+    const rest = items.filter(e => !wins.includes(e) && !(e.kind === "shipped" && finished.some(p => p.id === e.project)));
+    const groups = [...W().projects.map(p => [p, rest.filter(e => e.project === p.id)]), [null, rest.filter(e => !projName(e.project))]].filter(([, es]) => es.length);
+    groups.forEach(([p, es]) => {
+      out.push("", (p ? p.name + (p.status === "done" ? " (finished)" : p.status === "waiting" ? " (waiting on others)" : " (in progress)") : "Other work").toUpperCase());
+      if (p?.why) out.push(`What it's for: ${p.why}`);
+      out.push(...es.map(e => `- ${fmt(e.date, { month: "short", day: "numeric" })} · ${KIND_NAME[e.kind] || "Note"}: ${e.text}${e.impact ? ` (why it mattered: ${e.impact})` : ""}`));
+    });
+    const open = activeProjects();
+    if (open.length && ["week", "2w"].includes(r[0])) out.push("", "WHAT'S NEXT", ...open.map(p => `- ${p.name}${p.status === "waiting" ? " (waiting on others)" : ""}${p.next ? `: ${p.next}` : ""}`));
+    return { text: out.join("\n"), count: items.length };
+  }
+
+  function renderWork() {
+    const t = todayKey(), log = W().log, wk = weekStart();
+    const week = log.filter(e => e.date >= wk && e.date <= t), today = log.filter(e => e.date === t);
+    const recent = newest(log.filter(e => e.date >= shift(t, -13)));
+    const days = [...new Set(recent.map(e => e.date))];
+    const owed = W().owed.filter(o => !o.done), active = activeProjects(), done = W().projects.filter(p => p.status === "done");
+    const range = state.workRange || "week", sum = workSummary(range);
+    $("#tab-work").innerHTML = `
+    <div class="card wcap">
+      <div class="card-head"><h2>Log it</h2><span class="note num">${today.length ? `${plural(today.length, "thing")} today ✿` : "Ten seconds is plenty"}</span></div>
+      ${workFormHtml()}
+      <div class="note">Small stuff counts. Future you, at review time, will be glad it's written down.</div>
+    </div>
+    ${owed.length || state.workOweAdd ? `<div class="card">
+      <div class="card-head"><h2>I owe people</h2><span class="note num">${owed.length} open</span></div>
+      <div class="bgroup">${owed.map(o => `<div class="wowe"><button class="wcheck" data-w-owe-done="${esc(o.id)}" aria-label="Done: ${esc(o.text)}"></button>
+        <div class="wmain"><span class="wtext">${esc(o.text)}</span><small class="note">${o.project && projName(o.project) ? esc(projName(o.project)) + " · " : ""}added ${shortDay(o.date) === "today" ? "today" : fmt(o.date, { month: "short", day: "numeric" })}</small></div>
+        <button class="linkbtn danger" data-w-owe-del="${esc(o.id)}">${state.confirm === "wo:" + o.id ? "Tap again" : "Drop"}</button></div>`).join("")}</div>
+      <form class="addrow" id="oweForm"><input class="field" id="owe-text" maxlength="160" autocomplete="off" placeholder="Something you promised someone"><button class="btn ghost" type="submit">Add</button></form>
+    </div>` : ""}
+    <div class="card">
+      <div class="card-head"><h2>Projects</h2><span class="note num">${active.length} going</span></div>
+      ${active.length ? `<div class="bgroup">${active.map(projectRow).join("")}</div>` : `<p class="empty">No projects yet. Add the big things on your plate; each one gets just one next step so you always know where to start.</p>`}
+      <form class="addrow" id="projForm"><input class="field" id="proj-name" maxlength="80" autocomplete="off" placeholder="New project name"><button class="btn ghost" type="submit">Add project</button></form>
+      ${!owed.length && !state.workOweAdd ? `<button class="linkbtn" data-w-owe-open="1" style="justify-self:start">+ Track something I owe someone</button>` : ""}
+      ${done.length ? `<details class="routine" data-routine="wdone" ${state.openRoutines.has("wdone") ? "open" : ""}><summary>Finished <span class="note">(${done.length})</span></summary><div class="bgroup" style="margin-top:10px">${newest(done.map(p => ({ ...p, date: p.doneOn || "" }))).map(p => projectRow(W().projects.find(x => x.id === p.id))).join("")}</div></details>` : ""}
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Last 2 weeks</h2><span class="note num">${plural(week.length, "thing")} this week</span></div>
+      ${days.length ? days.map(k => `<div class="bgroup"><h3>${k === t ? "Today" : k === shift(t, -1) ? "Yesterday" : fmt(k, { weekday: "long", month: "short", day: "numeric" })}</h3>${recent.filter(e => e.date === k).map(workEntryRow).join("")}</div>`).join("")
+        : `<p class="empty">Nothing here yet. Log one thing from today, even something tiny like "answered emails."</p>`}
+      ${log.length > recent.length ? `<div class="note">${plural(log.length - recent.length, "older entry", "older entries")} saved. They all show up in the summary below.</div>` : ""}
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>For my 1:1 or review</h2></div>
+      <div class="chips" role="group" aria-label="Time range">${WORK_RANGES.map(([id, name]) => `<button class="chip" data-w-range="${id}" aria-pressed="${id === range}">${name}</button>`).join("")}</div>
+      <div class="note">${sum.count ? `${plural(sum.count, "thing")} in this stretch, wins first, then grouped by project. Paste it into your 1:1 notes or self-review and tidy from there.` : "Nothing logged in this stretch yet."}</div>
+      <div class="coach-btns"><button class="btn" data-w-copy="1" ${sum.count ? "" : "disabled"}>Copy summary</button><button class="btn ghost" data-w-dl="1" ${sum.count ? "" : "disabled"}>Save as a file</button></div>
+      ${sum.count ? `<details class="routine" data-routine="wprev" ${state.openRoutines.has("wprev") ? "open" : ""}><summary>Preview</summary><textarea class="field wprev" readonly rows="12">${esc(sum.text)}</textarea></details>` : ""}
+    </div>`;
+  }
+
+  // On Today, weekday afternoons: a one-box nudge to log something if nothing's in yet, plus follow-ups owed.
+  function renderWorkBanner() {
+    const box = $("#workBanner"); if (!box) return;
+    const t = todayKey(), dow = new Date().getDay(), owed = W().owed.filter(o => !o.done).length;
+    const used = W().log.length || W().projects.length;
+    const nudge = used && state.cur === t && dow >= 1 && dow <= 5 && new Date().getHours() >= 15 && !W().log.some(e => e.date === t) && W().quiet !== t;
+    box.hidden = !nudge && !owed;
+    box.innerHTML = box.hidden ? "" : `<div class="banner wbanner"><div class="banner-head"><h3>Work</h3><button class="linkbtn" data-tab="work">Open ›</button></div>
+      ${nudge ? `<form class="addrow" id="workQuick"><input class="field" id="wq-text" maxlength="240" autocomplete="off" placeholder="One thing you did at work today?"><button class="btn" type="submit">Log</button></form>
+        <button class="linkbtn" data-w-quiet="1" style="justify-self:start">Not today</button>` : ""}
+      ${owed ? `<div class="note">You owe ${plural(owed, "follow-up")}. <button class="linkbtn" data-tab="work">See ›</button></div>` : ""}</div>`;
+  }
+
+  function copyWork() {
+    const { text } = workSummary(state.workRange || "week");
+    const done = () => toast("Copied. Paste it into your notes or review ✿");
+    const fallback = () => { state.openRoutines.add("wprev"); renderWork(); const ta = $(".wprev"); ta?.focus(); ta?.select(); toast("Select all and copy from the preview"); };
+    navigator.clipboard?.writeText(text).then(done, fallback) ?? fallback();
+  }
+  function downloadWork() {
+    const { text } = workSummary(state.workRange || "week");
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: `work-highlights-${state.workRange || "week"}-${todayKey()}.txt` });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const workConfirm = key => { if (state.confirm === key) { state.confirm = null; return true; } state.confirm = key; renderWork(); return false; };
+
+  document.addEventListener("click", e => {
+    const el = e.target.closest("button"); if (!el) return;
+    const d = el.dataset;
+    if (d.wKind) {
+      // Switch kind in place so whatever's typed stays put.
+      state.workKind = d.wKind; const f = el.closest("form");
+      $$("[data-w-kind]", f).forEach(b => b.setAttribute("aria-pressed", b === el));
+      $("#wl-kind", f).value = d.wKind; $("#wl-text", f).placeholder = kindHint(d.wKind);
+      const owe = $("#wl-owe-row", f); if (owe && f.id === "workLog") owe.hidden = d.wKind !== "meeting";
+      return;
+    }
+    if (d.wMore) { state.workMore = true; const keep = $("#wl-text")?.value; renderWork(); if (keep) $("#wl-text").value = keep; return $("#wl-impact")?.focus(); }
+    if (d.wEdit) { state.workEdit = d.wEdit; renderWork(); return $("#wl-text", $("#workEditForm"))?.focus(); }
+    if (d.wCancel) { state.workEdit = null; return renderWork(); }
+    if (d.wDel) { if (!workConfirm("w:" + d.wDel)) return; W().log = W().log.filter(x => x.id !== d.wDel); toast("Removed"); return workChanged(); }
+    if (d.wRange) { state.workRange = d.wRange; return renderWork(); }
+    if (d.wCopy) return copyWork();
+    if (d.wDl) return downloadWork();
+    if (d.wQuiet) { W().quiet = todayKey(); return workChanged(); }
+    if (d.wOweOpen) { state.workOweAdd = true; renderWork(); return $("#owe-text")?.focus(); }
+    if (d.wOweDone) {
+      const o = W().owed.find(x => x.id === d.wOweDone); if (!o) return;
+      o.done = todayKey(); logWork({ kind: "done", text: o.text, project: o.project || "" });
+      burst(el); toast("Done, and logged as follow-through ✿"); return workChanged();
+    }
+    if (d.wOweDel) { if (!workConfirm("wo:" + d.wOweDel)) return; W().owed = W().owed.filter(x => x.id !== d.wOweDel); return workChanged(); }
+    if (d.wProjEdit) { state.workProjEdit = d.wProjEdit; renderWork(); return $("#pe-next")?.focus(); }
+    if (d.wProjCancel) { state.workProjEdit = null; return renderWork(); }
+    if (d.wProjDel) {
+      if (!workConfirm("wp:" + d.wProjDel)) return;
+      W().projects = W().projects.filter(p => p.id !== d.wProjDel); state.workProjEdit = null;
+      toast("Project deleted. Its log entries stay, under Other work."); return workChanged();
+    }
+    if (d.wProjWait) { const p = W().projects.find(x => x.id === d.wProjWait); if (p) p.status = p.status === "waiting" ? "active" : "waiting"; return workChanged(); }
+    if (d.wProjLog) {
+      state.workProj = d.wProjLog; state.workKind = "progress"; state.workEdit = null; renderWork();
+      window.scrollTo({ top: 0, behavior: "smooth" }); return $("#wl-text")?.focus({ preventScroll: true });
+    }
+    if (d.wProjDone) {
+      const p = W().projects.find(x => x.id === d.wProjDone); if (!p || !workConfirm("wd:" + p.id)) return;
+      Object.assign(p, { status: "done", doneOn: todayKey() }); logWork({ kind: "shipped", text: `Finished ${p.name}`, impact: p.why || "", project: p.id });
+      burst(el); toast(`${p.name}: finished! That's going in your review ✿`); return workChanged();
+    }
+    if (d.wProjReopen) { const p = W().projects.find(x => x.id === d.wProjReopen); if (p) { p.status = "active"; delete p.doneOn; } return workChanged(); }
+  });
+
+  document.addEventListener("submit", e => {
+    const f = e.target;
+    if (!["workLog", "workEditForm", "workQuick", "projForm", "projEditForm", "oweForm"].includes(f.id)) return;
+    e.preventDefault();
+    if (f.id === "workLog" || f.id === "workEditForm") {
+      const v = { kind: $("#wl-kind", f).value, text: $("#wl-text", f).value.trim(), project: $("#wl-proj", f)?.value || "", impact: $("#wl-impact", f)?.value.trim() || "" };
+      const date = $("#wl-date", f)?.value, owe = $("#wl-owe", f)?.value.trim();
+      if (!v.text) return;
+      if (isDay(date) && date <= todayKey()) v.date = date;
+      if (f.id === "workLog") {
+        logWork(v);
+        if (owe && v.kind === "meeting") W().owed.push({ id: "o-" + uid(), text: owe, project: v.project, date: todayKey() });
+        const p = W().projects.find(x => x.id === v.project);
+        state.workMore = false; state.workProj = null;
+        toast(p && !p.next ? `Logged ✿ What's the next tiny step for ${p.name}?` : v.kind === "win" ? "Win logged ✿ Nice." : "Logged ✿ That counts.");
+        if (p && v.kind === "progress") state.workProjEdit = p.id; // offer to update the next step right after progress
+      } else {
+        const x = W().log.find(y => y.id === state.workEdit); if (x) Object.assign(x, v);
+        state.workEdit = null; toast("Saved");
+      }
+      workChanged();
+      if (state.workProjEdit && f.id === "workLog") $("#pe-next")?.select();
+      else $("#wl-text")?.focus();
+      return;
+    }
+    if (f.id === "workQuick") { const text = $("#wq-text").value.trim(); if (!text) return; logWork({ kind: "progress", text, project: "" }); toast("Logged ✿ That counts."); return workChanged(); }
+    if (f.id === "projForm") {
+      const name = $("#proj-name").value.trim(); if (!name) return;
+      const p = { id: "p-" + uid(), name, status: "active", next: "", why: "", started: todayKey() };
+      W().projects.push(p); state.workProjEdit = p.id; workChanged(); return $("#pe-next")?.focus();
+    }
+    if (f.id === "projEditForm") {
+      const p = W().projects.find(x => x.id === state.workProjEdit), name = $("#pe-name").value.trim(); if (!p || !name) return;
+      Object.assign(p, { name, next: $("#pe-next").value.trim(), why: $("#pe-why").value.trim() }); state.workProjEdit = null; return workChanged();
+    }
+    if (f.id === "oweForm") {
+      const text = $("#owe-text").value.trim(); if (!text) return;
+      W().owed.push({ id: "o-" + uid(), text, project: "", date: todayKey() }); state.workOweAdd = false; workChanged(); return $("#owe-text")?.focus();
+    }
+  });
+
   // ---------- sections ----------
   function showTab(t) {
-    const tabs = ["home", "today", "habits", "trends", "week", "money", "appts", "notes", "path"];
+    const tabs = ["home", "today", "work", "habits", "trends", "week", "money", "appts", "notes", "path"];
     if (!tabs.includes(t)) t = "home";
     if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; }
     state.tab = t;
@@ -1376,7 +1695,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     $("#backbar").hidden = t === "home";
     $("#sectionTitle").textContent = SECTIONS.find(s => s.id === t)?.name || "";
     renderDayNav();
-    ({ home: renderHome, today: renderToday, habits: renderHabits, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
+    ({ home: renderHome, today: renderToday, work: renderWork, habits: renderHabits, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
   }
 
   // ---------- OBSIDIAN ----------
@@ -1602,7 +1921,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   $("label[for=importFile]").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#importFile").click(); } });
   showTab(startTab);
   (() => {
-    const { config, days, money, appts } = store.load();
+    const { config, days, money, appts, work } = store.load();
     // v2 replaced the starter habits with the personal Morning / Daytime / Evening set; v3 filled in the skincare routines.
     const v = config.v || 1;
     if (v < 2) { config.habits = structuredClone(DEFAULT_CONFIG.habits); config.fitness = { ...DEFAULT_CONFIG.fitness }; }
@@ -1625,7 +1944,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (bonusSeeded) { config.bonus = config.bonus ? config.bonus.map(b => b.url === undefined && links[b.id] ? { ...b, url: links[b.id] } : b) : structuredClone(DEFAULT_BONUS); config.updated = Date.now(); }
     if (v < CONFIG_VERSION) config.v = CONFIG_VERSION;
     if (v < CONFIG_VERSION || migrateFit || bonusSeeded) store.saveConfig(config);
-    state.config = config; state.days = days; state.money = money; state.appts = appts;
+    state.config = config; state.days = days; state.money = money; state.appts = appts; state.work = work;
     setSaved(true);
     showTab(state.tab);
     startSync();
