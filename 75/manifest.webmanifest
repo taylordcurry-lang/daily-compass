@@ -1,0 +1,15 @@
+{
+  "name": "75 Gentle",
+  "short_name": "75 Gentle",
+  "description": "A 75-day challenge with tiny versions, low-battery days, and no resets.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4efe6",
+  "theme_color": "#f4efe6",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>75 Gentle</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="theme-color" content="#f4efe6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="75 Gentle">
+<style>
+/* 75 Gentle: one screen, a few habits, a tiny version of each.
+   Progress only ever goes up. A missed day never sends you back to day 1. */
+:root {
+  --bg: #f4efe6; --card: #fffcf7; --line: #e6ddcf; --ink: #2b2620; --muted: #776d60;
+  --accent: #2f6f5e; --accent-soft: #dcebe4; --gold: #c08a1e; --gold-soft: #f6e8c6;
+  --low: #6a5aa8; --low-soft: #e7e2f6; --miss: #d8cfc1;
+  --shadow: 0 1px 2px rgb(60 40 20 / .06), 0 8px 24px rgb(60 40 20 / .07);
+  --r: 18px;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #171a18; --card: #212522; --line: #333a35; --ink: #eef0ea; --muted: #a2a99f;
+  --accent: #7fcbb2; --accent-soft: #23362f; --gold: #e8bd5c; --gold-soft: #3a311c;
+  --low: #b5a8f0; --low-soft: #2c2840; --miss: #3a403b; --shadow: 0 1px 2px rgb(0 0 0 / .4); color-scheme: dark } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font); font-size: 17px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); display: grid; gap: 18px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1 { font-size: 1.05rem; margin: 0; font-weight: 800; letter-spacing: .02em; }
+h2 { font-size: 1.6rem; margin: 0; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.muted { color: var(--muted); }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { background: var(--card); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; }
+
+/* Hero: the count that only goes up */
+.hero { display: flex; align-items: center; gap: 18px; }
+.ring { width: 96px; height: 96px; flex: none; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .n { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; line-height: 1; }
+.ring .n b { font-size: 1.9rem; font-variant-numeric: tabular-nums; }
+.ring .n small { display: block; font-size: .72rem; color: var(--muted); margin-top: 3px; }
+.hero p { margin: 4px 0 0; }
+
+/* Habits */
+.habits { display: grid; gap: 10px; }
+.habit { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px;
+  background: var(--card); border: 2px solid var(--line); transition: transform .12s, background .2s, border-color .2s; min-height: 72px; }
+.habit:active { transform: scale(.98); }
+.habit .tick { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; color: transparent; transition: all .2s; }
+.habit .txt { flex: 1; min-width: 0; }
+.habit .name { font-weight: 800; }
+.habit .what { color: var(--muted); font-size: .92rem; }
+.habit .tag { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; }
+.habit[data-s="1"] { border-color: var(--accent); background: var(--accent-soft); }
+.habit[data-s="1"] .tick { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.habit[data-s="2"] { border-color: var(--gold); background: var(--gold-soft); }
+.habit[data-s="2"] .tick { background: var(--gold); border-color: var(--gold); color: var(--card); }
+.hint { font-size: .85rem; text-align: center; margin: 2px 0 0; }
+
+.banner { border-radius: 16px; padding: 14px 16px; background: var(--low-soft); color: var(--ink); }
+.banner b { color: var(--low); }
+.banner.win { background: var(--accent-soft); }
+.banner.win b { color: var(--accent); }
+.banner.gold { background: var(--gold-soft); }
+.banner.gold b { color: var(--gold); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+.btn { padding: 11px 16px; border-radius: 12px; font-weight: 800; background: var(--accent); color: var(--card); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.btn.low { background: var(--low); }
+.btn.small { padding: 7px 12px; font-size: .9rem; }
+.link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 6px; font-size: .92rem; }
+.center { text-align: center; }
+
+/* Week strip */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.week .d { display: grid; gap: 4px; justify-items: center; font-size: .75rem; color: var(--muted); }
+.week .dot { width: 30px; height: 30px; border-radius: 50%; background: var(--miss); display: grid; place-items: center; font-size: .75rem; font-weight: 900; color: var(--card); }
+.week .dot.done { background: var(--accent); }
+.week .dot.big { background: var(--gold); }
+.week .dot.low { background: var(--low); }
+.week .dot.future { background: transparent; border: 2px dashed var(--line); }
+.week .dot.today { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+.week button.d { padding: 0; }
+
+/* 75 path: 5 phases of 15 */
+.path { display: grid; gap: 8px; }
+.phase { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; }
+.phase .lbl { font-size: .75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.phase .lbl.on { color: var(--accent); }
+.beads { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; }
+.bead { aspect-ratio: 1; border-radius: 50%; background: var(--miss); opacity: .6; }
+.bead.f { background: var(--accent); opacity: 1; }
+.bead.f.big { background: var(--gold); }
+.bead.f.low { background: var(--low); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+/* Sheets */
+.sheet-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 22px 18px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+.sheet h2 { font-size: 1.35rem; }
+.field { display: grid; gap: 5px; }
+.field label { font-size: .8rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.field input { padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); width: 100%; }
+.edit-h { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.edit-h .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Setup picker */
+.picks { display: grid; gap: 8px; }
+.pick { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 2px solid var(--line); width: 100%; }
+.pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.pick .em { font-size: 1.5rem; width: 32px; text-align: center; }
+.pick small { display: block; color: var(--muted); }
+.count-pill { font-weight: 800; color: var(--accent); }
+
+/* Little celebration */
+.burst { position: fixed; pointer-events: none; z-index: 30; font-size: 1.4rem; animation: fly 900ms ease-out forwards; }
+@keyframes fly { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .burst { display: none; } .habit { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+<div id="sheet"></div>
+
+<script>
+(() => {
+  // ---------- data ----------
+  const KEY = "g75:v1";
+  const TOTAL = 75, PHASE = 15, MAX_HABITS = 5;
+
+  // Each habit has a tiny version (counts, always) and a full version (bonus star).
+  const PRESETS = [
+    { em: "🚶", name: "Move", tiny: "10-minute walk", full: "45-minute workout" },
+    { em: "💧", name: "Water", tiny: "Finish 1 bottle", full: "Drink 3 bottles" },
+    { em: "📖", name: "Read", tiny: "Read 1 page", full: "Read 10 pages" },
+    { em: "🥦", name: "Eat well", tiny: "1 meal with a veggie", full: "No junk today" },
+    { em: "🌙", name: "Wind down", tiny: "Phone away 15 min before bed", full: "Phone away 1 hour before bed" },
+    { em: "🧘", name: "Breathe", tiny: "3 slow breaths", full: "10-minute meditation" },
+    { em: "🧺", name: "Reset space", tiny: "Tidy for 5 minutes", full: "Clear one whole area" },
+    { em: "✍️", name: "Journal", tiny: "Write 1 line", full: "Write a full page" },
+    { em: "☀️", name: "Outside", tiny: "Step outside for 2 min", full: "30 minutes outdoors" },
+  ];
+
+  const today = () => key(new Date());
+  function key(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  function parse(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+  function addDays(k, n) { const d = parse(k); d.setDate(d.getDate() + n); return key(d); }
+  function diff(a, b) { return Math.round((parse(b) - parse(a)) / 864e5); }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let S = load();
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+
+  // A day counts when every habit got at least its tiny version,
+  // or it was a low-battery day and at least one habit got done.
+  function dayInfo(k) {
+    const d = (S.days && S.days[k]) || {};
+    const marks = S.habits.map(h => (d.m && d.m[h.id]) || 0);
+    const doneN = marks.filter(x => x > 0).length;
+    const allBig = marks.length > 0 && marks.every(x => x === 2);
+    const low = !!d.low;
+    const counts = low ? doneN >= 1 : (marks.length > 0 && doneN === marks.length);
+    return { marks, doneN, low, counts, big: counts && !low && allBig };
+  }
+  function countedDays() {
+    return Object.keys(S.days || {}).filter(k => k >= S.start && k <= today()).sort().filter(k => dayInfo(k).counts);
+  }
+
+  // ---------- render ----------
+  const app = document.getElementById("app");
+  const sheet = document.getElementById("sheet");
+  let view = today(); // the day being checked off (today, or yesterday to catch up)
+  let setupPicks = new Set(["Move", "Water", "Read"]);
+
+  function render() {
+    if (!S) return renderSetup();
+    const done = countedDays();
+    const n = Math.min(done.length, TOTAL);
+    const t = today();
+    const isToday = view === t;
+    const info = dayInfo(view);
+    const dayNum = diff(S.start, t) + 1;
+    const yest = addDays(t, -1);
+    const missedYesterday = yest >= S.start && !dayInfo(yest).counts && isToday;
+    const phaseNow = Math.min(Math.floor(n / PHASE), 4);
+    const reached = Math.floor(n / PHASE) * PHASE;
+    const justHitPhase = reached > 0 && n < TOTAL && reached > (S.ackPhase || 0);
+
+    const C = 2 * Math.PI * 42;
+    app.innerHTML = `
+      <div class="top">
+        <h1>75 Gentle</h1>
+        <button class="icon-btn" data-a="settings" aria-label="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+
+      <section class="hero">
+        <div class="ring" aria-label="${n} of ${TOTAL} days done">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="9"/>
+            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / TOTAL)}" style="transition:stroke-dashoffset .6s"/></svg>
+          <div class="n"><div><b>${n}</b><small>of ${TOTAL}</small></div></div>
+        </div>
+        <div>
+          <h2>${n >= TOTAL ? "You did it. 75 days." : isToday ? (info.counts ? "Today counts. ✨" : "What’s today?") : "Catching up yesterday"}</h2>
+          <p class="muted">${n >= TOTAL ? "Every one of them on your terms." : `Phase ${phaseNow + 1} of 5 · ${TOTAL - n} to go${dayNum > 1 ? ` · started ${dayNum - 1} day${dayNum === 2 ? "" : "s"} ago` : ""}`}</p>
+        </div>
+      </section>
+
+      ${justHitPhase ? `<div class="banner gold"><b>Phase ${reached / PHASE + 1} unlocked.</b> ${reached} days done. If something feels easy now, you can raise its tiny version. Or keep it exactly the same; that’s a valid choice.
+        <div class="row"><button class="btn small" data-a="ack-phase">Keep it the same</button><button class="btn ghost small" data-a="levelup">Level up a habit</button></div></div>` : ""}
+
+      ${missedYesterday && !info.counts ? `<div class="banner"><b>Yesterday slipped. That’s okay.</b> Nothing reset. The only rule: don’t miss two in a row. Tiny versions are plenty today.
+        ${yest >= S.start ? `<div class="row"><button class="btn ghost small" data-a="view-yest">Actually, I did stuff yesterday</button></div>` : ""}</div>` : ""}
+
+      ${!isToday ? `<div class="banner"><b>Editing yesterday.</b> Tap what you did. <div class="row"><button class="btn small" data-a="view-today">Back to today</button></div></div>` : ""}
+
+      <section class="habits" aria-label="Habits">
+        ${S.habits.map((h, i) => {
+          const s = info.marks[i];
+          return `<button class="habit" data-a="tap" data-i="${i}" data-s="${s}" aria-label="${esc(h.name)}: ${["not done", "tiny version done", "full version done"][s]}">
+            <span class="tick">${s === 2 ? "★" : s === 1 ? "✓" : ""}</span>
+            <span class="txt"><span class="name">${h.em ? h.em + " " : ""}${esc(h.name)}</span><br>
+              <span class="what">${s === 2 ? esc(h.full) : esc(h.tiny)}</span></span>
+            ${s === 2 ? `<span class="tag" style="background:var(--gold);color:var(--card)">Full</span>` : s === 1 ? `<span class="tag" style="background:var(--accent);color:var(--card)">Counts</span>` : ""}
+          </button>`;
+        }).join("")}
+        <p class="hint muted">Tap once = tiny version (counts). Tap again = full version ★. Third tap clears.</p>
+      </section>
+
+      ${info.counts && isToday ? `<div class="banner win center"><b>That’s the day.</b> Anything else is bonus. Go be a person.</div>` :
+        info.low ? `<div class="banner">🔋 <b>Low-battery day.</b> Just one habit, any one, and today counts.
+          <div class="row"><button class="btn ghost small" data-a="low">Never mind, I’m okay</button></div></div>` :
+        `<div class="center"><button class="link" data-a="low">🔋 Running on empty? Make it a low-battery day</button></div>`}
+
+      <section class="card">
+        <div class="top" style="margin-bottom:12px"><strong>This week</strong>
+          ${isToday && yest >= S.start ? `<button class="link" data-a="view-yest" style="padding:0">Forgot to log yesterday?</button>` : ""}</div>
+        <div class="week">${weekStrip(t)}</div>
+      </section>
+
+      <section class="card">
+        <strong>The path</strong>
+        <div class="path" style="margin-top:12px">${pathBeads(done)}</div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>counted</span><span><i style="background:var(--gold)"></i>all full ★</span><span><i style="background:var(--low)"></i>low-battery</span></div>
+      </section>
+    `;
+  }
+
+  function weekStrip(t) {
+    const out = [];
+    for (let i = -6; i <= 0; i++) {
+      const k = addDays(t, i), d = parse(k);
+      const before = k < S.start;
+      const inf = before ? null : dayInfo(k);
+      let cls = "dot";
+      if (before) cls += " future";
+      else if (inf.counts) cls += inf.low ? " low" : inf.big ? " big" : " done";
+      if (k === t) cls += " today";
+      const lbl = d.toLocaleDateString(undefined, { weekday: "narrow" });
+      const canEdit = !before && (k === t || k === addDays(t, -1));
+      out.push(`<${canEdit ? `button data-a="view-day" data-k="${k}"` : "div"} class="d"><span class="${cls}">${inf && inf.counts ? (inf.big ? "★" : "✓") : ""}</span>${lbl}</${canEdit ? "button" : "div"}>`);
+    }
+    return out.join("");
+  }
+
+  function pathBeads(done) {
+    let html = "";
+    for (let p = 0; p < 5; p++) {
+      const on = done.length >= p * PHASE && done.length < (p + 1) * PHASE;
+      html += `<div class="phase"><span class="lbl${on ? " on" : ""}">Phase ${p + 1}</span><div class="beads">`;
+      for (let j = 0; j < PHASE; j++) {
+        const k = done[p * PHASE + j];
+        if (!k) { html += `<span class="bead"></span>`; continue; }
+        const inf = dayInfo(k);
+        html += `<span class="bead f${inf.low ? " low" : inf.big ? " big" : ""}" title="${k}"></span>`;
+      }
+      html += `</div></div>`;
+    }
+    return html;
+  }
+
+  // ---------- setup ----------
+  function renderSetup() {
+    app.innerHTML = `
+      <div><h1 class="muted">75 Gentle</h1></div>
+      <h2>A 75-day challenge that bends instead of breaks.</h2>
+      <div class="card" style="display:grid;gap:8px">
+        <div>✓ <b>Tiny versions count.</b> A 10-minute walk is a win.</div>
+        <div>↗ <b>Progress never resets.</b> Miss a day? You just don’t add one. You don’t start over.</div>
+        <div>🔋 <b>Low-battery days.</b> On rough days, one habit is enough.</div>
+        <div>✨ <b>Five phases of 15 days.</b> Level up only if you want to.</div>
+      </div>
+      <div class="top"><strong>Pick 3 habits <span class="muted" style="font-weight:400">(up to ${MAX_HABITS})</span></strong><span class="count-pill">${setupPicks.size} picked</span></div>
+      <p class="muted" style="margin:-10px 0 0;font-size:.92rem">Fewer is better. You can change the wording on the next screen or anytime later.</p>
+      <div class="picks">${PRESETS.map(p => `
+        <button class="pick" data-a="pick" data-name="${esc(p.name)}" aria-pressed="${setupPicks.has(p.name)}">
+          <span class="em">${p.em}</span><span><b>${esc(p.name)}</b><small>Tiny: ${esc(p.tiny)} · Full: ${esc(p.full)}</small></span>
+        </button>`).join("")}</div>
+      <button class="btn" data-a="start" ${setupPicks.size ? "" : "disabled style='opacity:.5'"}>Start today →</button>
+    `;
+  }
+
+  // ---------- sheets ----------
+  function openSheet(html) { sheet.innerHTML = `<div class="sheet-bg" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
+  function closeSheet() { sheet.innerHTML = ""; }
+
+  function settingsSheet() {
+    openSheet(`
+      <div class="top"><h2>Your habits</h2><button class="btn small" data-a="save-habits">Done</button></div>
+      <p class="muted" style="margin:0">Keep the tiny version so small it feels almost silly. That’s the point.</p>
+      <div id="edits" style="display:grid;gap:10px">${S.habits.map(editRow).join("")}</div>
+      ${S.habits.length < MAX_HABITS ? `<button class="btn ghost" data-a="add-habit">+ Add a habit</button>` : `<p class="muted center" style="margin:0">${MAX_HABITS} is the max. Fewer habits, more finishing.</p>`}
+      <hr style="border:0;border-top:1px solid var(--line);width:100%">
+      <div class="field"><label for="startd">Start date</label><input id="startd" type="date" value="${S.start}" max="${today()}"></div>
+      <div class="row"><button class="btn ghost small" data-a="export">Save a backup</button>
+        <label class="btn ghost small" style="cursor:pointer">Load a backup<input type="file" accept="application/json" data-a="import" hidden></label></div>
+      <button class="link" data-a="reset" style="justify-self:start;color:#b2402c">${S.confirmReset ? "Tap again to erase everything" : "Start over from scratch"}</button>
+    `);
+  }
+  function editRow(h) {
+    return `<div class="edit-h" data-id="${h.id}">
+      <div class="two"><div class="field"><label>Name</label><input data-f="name" value="${esc(h.name)}"></div>
+      <div class="field"><label>Emoji</label><input data-f="em" value="${esc(h.em || "")}" maxlength="4"></div></div>
+      <div class="field"><label>Tiny version (counts)</label><input data-f="tiny" value="${esc(h.tiny)}"></div>
+      <div class="field"><label>Full version (bonus ★)</label><input data-f="full" value="${esc(h.full)}"></div>
+      ${S.habits.length > 1 ? `<button class="link" data-a="del-habit" data-id="${h.id}" style="justify-self:start">Remove this habit</button>` : ""}
+    </div>`;
+  }
+  function readEdits() {
+    document.querySelectorAll(".edit-h").forEach(row => {
+      const h = S.habits.find(x => x.id === row.dataset.id);
+      if (!h) return;
+      row.querySelectorAll("input[data-f]").forEach(inp => { const v = inp.value.trim(); if (v || inp.dataset.f === "em") h[inp.dataset.f] = v; });
+    });
+    const sd = document.getElementById("startd");
+    if (sd && sd.value && sd.value <= today()) S.start = sd.value;
+  }
+
+  // ---------- actions ----------
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  document.addEventListener("click", e => {
+    const el = e.target.closest("[data-a]");
+    if (!el) return;
+    const a = el.dataset.a;
+    if (a === "close" && e.target !== el) return; // clicks inside the sheet
+    if (a !== "reset" && S && S.confirmReset) S.confirmReset = false;
+
+    if (a === "pick") {
+      const nm = el.dataset.name;
+      if (setupPicks.has(nm)) setupPicks.delete(nm); else if (setupPicks.size < MAX_HABITS) setupPicks.add(nm);
+      return render();
+    }
+    if (a === "start") {
+      S = { start: today(), habits: PRESETS.filter(p => setupPicks.has(p.name)).map(p => ({ id: uid(), ...p })), days: {} };
+      save(); render(); return settingsSheet();
+    }
+    if (a === "tap") {
+      const h = S.habits[+el.dataset.i];
+      const d = S.days[view] ||= { m: {} };
+      d.m ||= {};
+      const before = dayInfo(view).counts;
+      d.m[h.id] = ((d.m[h.id] || 0) + 1) % 3;
+      save();
+      const after = dayInfo(view).counts;
+      if (d.m[h.id] > 0) burst(el, d.m[h.id] === 2 ? "⭐" : "✨", 5);
+      if (!before && after) setTimeout(() => burst(document.querySelector(".ring"), "🎉", 14), 80);
+      return render();
+    }
+    if (a === "low") {
+      const d = S.days[view] ||= { m: {} };
+      d.low = !d.low; save(); return render();
+    }
+    if (a === "view-yest") { view = addDays(today(), -1); return render(); }
+    if (a === "view-today") { view = today(); return render(); }
+    if (a === "view-day") { view = el.dataset.k; return render(); }
+    if (a === "ack-phase") { S.ackPhase = Math.floor(countedDays().length / PHASE) * PHASE; save(); return render(); }
+    if (a === "levelup") { S.ackPhase = Math.floor(countedDays().length / PHASE) * PHASE; save(); render(); return settingsSheet(); }
+    if (a === "settings") return settingsSheet();
+    if (a === "close") { readEdits(); save(); closeSheet(); return render(); }
+    if (a === "save-habits") { readEdits(); save(); closeSheet(); return render(); }
+    if (a === "add-habit") { readEdits(); S.habits.push({ id: uid(), em: "⭐", name: "New habit", tiny: "The smallest possible version", full: "The bigger version" }); save(); return settingsSheet(); }
+    if (a === "del-habit") { readEdits(); S.habits = S.habits.filter(h => h.id !== el.dataset.id); save(); return settingsSheet(); }
+    if (a === "export") {
+      readEdits(); save();
+      const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+      const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `75-gentle-${today()}.json`; link.click();
+      return;
+    }
+    if (a === "reset") {
+      if (!S.confirmReset) { readEdits(); S.confirmReset = true; return settingsSheet(); }
+      try { localStorage.removeItem(KEY); } catch {}
+      S = null; closeSheet(); view = today(); return render();
+    }
+  });
+
+  document.addEventListener("change", e => {
+    if (e.target.dataset.a !== "import") return;
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(txt => {
+      const d = JSON.parse(txt);
+      if (!d || !Array.isArray(d.habits) || !d.start) throw new Error("bad");
+      S = d; save(); closeSheet(); render();
+    }).catch(() => alert("That file doesn’t look like a 75 Gentle backup."));
+  });
+
+  // Roll over at midnight if the app stays open.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && S && view !== today() && view !== addDays(today(), -1)) { view = today(); render(); }
+  });
+
+  function burst(el, ch, n) {
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement("span");
+      s.className = "burst"; s.textContent = ch;
+      s.style.left = r.left + r.width / 2 + "px"; s.style.top = r.top + r.height / 2 + "px";
+      const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 70;
+      s.style.setProperty("--x", Math.cos(ang) * dist + "px"); s.style.setProperty("--y", Math.sin(ang) * dist - 30 + "px");
+      s.style.setProperty("--r", (Math.random() * 120 - 60) + "deg");
+      document.body.appendChild(s); setTimeout(() => s.remove(), 950);
+    }
+  }
+
+  render();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
