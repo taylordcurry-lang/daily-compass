@@ -1519,7 +1519,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   const billsOn = k => M().bills.flatMap(b => { const o = occurrence(b, +k.slice(0, 4), +k.slice(5, 7) - 1); return o.due === k && o.due >= (b.since || "") && !skips(b.id)[o.cycle] ? [{ ...b, done: !!M().paid[b.id]?.[o.cycle] || (b.autopay && k < todayKey()) }] : []; });
   const trayDay = k => { const al = aligner(), n = Math.round((fromKey(k) - fromKey(al.last)) / 864e5); return n > 0 && n % al.every === 0 && k >= todayKey(); };
   const planOf = (what, k) => state.config.plan?.[what]?.[k] || "";
-  const SPANISH_DAYS = 75, SPANISH = ["Palteca", "30 min of Dreaming Spanish", "Say it out loud", "Journal a few lines", "Book a lesson"];
+  const SPANISH_DAYS = 75, SPANISH = [["palteca", "Palteca"], ["dreaming", "30 min of Dreaming Spanish"], ["speak", "Speak out loud"], ["journal", "Journal in Spanish"], ["lesson", "Book or take a lesson"]];
 
   function habitTile() {
     const d = day(todayKey()), s = slotNow(), n = slotHabits(s).filter(h => counts(h, d) && !d.habits[h.id]).length;
@@ -1556,23 +1556,28 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   // ---------- GOALS ----------
   // Totals that only go up. Nothing here is daily, so nothing here can be missed.
   // Movement and walks also count days already checked off as habits, on the PC or before the split.
-  const didMove = d => !!d.moved || !!d.habits["am-workout"] || !!d.habits["pm-workout"];
+  const WORKOUTS = [["am-workout", "Workout 1"], ["pm-workout", "Workout 2"]]; // the same ids the PC version uses
+  const workoutsOn = d => WORKOUTS.filter(([id]) => d.habits[id]).length;
   const didWalk = d => !!d.walked || !!d.habits.steps;
   const spanishDays = () => Object.values(state.days).filter(d => d.spanish).length;
-  const moveWeek = () => weekOf(todayKey()).filter(k => didMove(day(k))).length;
+  const moveWeek = () => weekOf(todayKey()).reduce((n, k) => n + workoutsOn(day(k)), 0);
   const goalLine = () => `${spanishDays()} of ${SPANISH_DAYS} Spanish days`;
   function renderGoals() {
     const k = todayKey(), d = day(k), es = spanishDays(), mv = moveWeek(), want = state.config.moveGoal || 3, book = state.config.book, month = Object.keys(state.days).filter(x => x.slice(0, 7) === k.slice(0, 7) && didWalk(state.days[x])).length, plan = planOf("moves", k), sv = PLAN().save, debts = PLAN().debts.filter(x => x.left > 0);
     const bar = p => `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(p * 100))}%"></i></div>`;
+    const check = (attr, on, label, side) => `<div class="dh"><button class="dcheck" ${attr} aria-pressed="${on}"><i>${on ? "✓" : ""}</i><span>${label}</span>${side ? `<small class="num">${side}</small>` : ""}</button></div>`;
+    const esCount = id => Object.values(state.days).filter(x => x.es?.[id]).length;
     const mark = (f, on, yes, no) => `<button class="btn ${on ? "ghost" : ""}" data-goal-day="${f}" aria-pressed="${on}">${on ? yes : no}</button>`;
     $("#tab-goals").innerHTML = `
       <section class="card goal"><div class="gline"><h2>Spanish</h2><span class="num">${es} of ${SPANISH_DAYS} days</span></div>${bar(es / SPANISH_DAYS)}
-        <div>Any one counts: ${SPANISH.join(", ")}.</div><a class="applink" href="https://apps.apple.com/app/id6494988466" target="_blank" rel="noopener">Open Palteca ↗</a>${mark("spanish", !!d.spanish, "Done today ✓", "I did some")}</section>
-      <section class="card goal"><div class="gline"><h2>Movement</h2><span class="num">${mv} this week</span></div>${bar(mv / want)}
-        <div>${plan ? `Planned today: ${esc(plan)}` : mv >= want ? "That's your week. Anything more is extra." : "Any day works, and short ones count."}</div>
+        <div>${d.spanish ? "Today counts. Anything else is extra." : "Check any one and today counts."}</div>
+        <div>${SPANISH.map(([id, l]) => check(`data-es="${id}"`, !!d.es?.[id], l, esCount(id) ? `${esCount(id)}×` : "")).join("")}</div>
+        <a class="applink" href="https://apps.apple.com/app/id6494988466" target="_blank" rel="noopener">Open Palteca ↗</a></section>
+      <section class="card goal"><div class="gline"><h2>Workouts</h2><span class="num">${mv} this week</span></div>${bar(mv / want)}
+        <div>${plan ? `Planned today: ${esc(plan)}` : mv >= want ? "That's your week. Anything more is extra." : "One is great, two is extra. Short ones count."}</div>
         ${fitApps().length ? `<div class="applinks">${fitApps().map(a => `<a class="applink" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name || "Workout app")} ↗</a>`).join("")}</div>` : ""}
-        ${mark("moved", didMove(d), "Moved today ✓", "I moved")}
-        <label class="pline" style="grid-template-columns:1fr 84px"><span>Times a week that feels doable</span><input class="field num" type="number" inputmode="numeric" min="1" max="7" data-move-goal="1" value="${want}"></label></section>
+        <div>${WORKOUTS.map(([id, l]) => check(`data-workout="${id}"`, !!d.habits[id], l)).join("")}</div>
+        <label class="pline" style="grid-template-columns:1fr 84px"><span>Workouts a week that feel doable</span><input class="field num" type="number" inputmode="numeric" min="1" max="7" data-move-goal="1" value="${want}"></label></section>
       <section class="card goal"><div class="gline"><h2>Reading</h2>${book ? `<span class="num">${book.read} of ${book.total} pages</span>` : ""}</div>
         ${book ? `${bar(book.read / book.total)}<div>${book.read >= book.total ? `You finished ${esc(book.name)}!` : esc(book.name)}</div>${book.read >= book.total ? "" : `<form class="addrow" id="pagesForm"><input class="field num" id="pg-n" type="number" inputmode="numeric" min="1" required placeholder="Page you're on" aria-label="Page you're on"><button class="btn" type="submit">Update</button></form>`}<div><button class="linkbtn" data-new-book="1">${state.confirm === "book" ? "Tap again to start a new book" : "New book"}</button></div>`
           : `<form class="addrow" id="bookForm"><input class="field" id="bk-name" required maxlength="60" placeholder="What are you reading?" aria-label="Book title"><input class="field num" id="bk-total" type="number" inputmode="numeric" min="1" required placeholder="Pages in it" aria-label="Pages in it"><button class="btn" type="submit">Start</button></form>`}</section>
@@ -1760,9 +1765,15 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     if (el.dataset.routineOpen) { state.cur = todayKey(); state.openRoutines.add(el.dataset.routineOpen); return showTab("habits"); }
     if (el.dataset.low) { const k = todayKey(), d = touchDay(k); d.low ? delete d.low : (d.low = true); commitDay(k); toast(d.low ? "Just the basics today." : "Full list is back."); state.openRoutines.delete("low"); return renderHabits(); }
     if (el.dataset.showLow) { state.openRoutines.add("low"); return renderHabits(); }
+    if (el.dataset.workout) { const k = todayKey(), id = el.dataset.workout; setHabit(k, id, !day(k).habits[id], el); return renderGoals(); }
+    if (el.dataset.es) {
+      const k = todayKey(), d = touchDay(k), id = el.dataset.es, es = d.es ||= {};
+      es[id] ? delete es[id] : (es[id] = true, burst(el));
+      d.spanish = Object.keys(es).length > 0; commitDay(k); return renderGoals();
+    }
     if (el.dataset.goalDay) {
-      const f = el.dataset.goalDay, k = todayKey(), d = touchDay(k), on = f === "spanish" ? !!d.spanish : f === "moved" ? didMove(d) : didWalk(d);
-      if (on) { delete d[f]; (f === "moved" ? ["am-workout", "pm-workout"] : f === "walked" ? ["steps"] : []).forEach(id => { if (d.habits[id]) d.habits[id] = false; }); } else { d[f] = true; burst(el); }
+      const f = el.dataset.goalDay, k = todayKey(), d = touchDay(k), on = didWalk(d);
+      if (on) { delete d[f]; if (d.habits.steps) d.habits.steps = false; } else { d[f] = true; burst(el); }
       commitDay(k); return renderGoals();
     }
     if (el.dataset.newBook) { if (state.confirm !== "book") { state.confirm = "book"; return renderGoals(); } state.confirm = null; delete state.config.book; saveConfig(); return renderGoals(); }
