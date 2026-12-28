@@ -1,13 +1,13 @@
 {
   "name": "Life OS",
   "short_name": "Life OS",
-  "description": "Morning and evening habits, skincare, and check-ins.",
+  "description": "Habits, money, meals and plans on one calm page.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8f2ee",
-  "theme_color": "#f8f2ee",
+  "background_color": "#f9bfcb",
+  "theme_color": "#f9bfcb",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
