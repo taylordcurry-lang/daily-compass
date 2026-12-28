@@ -415,6 +415,11 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 .tabbar button { border: 0; background: none; border-radius: 8px; min-height: 46px; font-weight: 600; font-size: 1rem; padding: 0; }
 .tabbar button[aria-current="page"] { background: var(--accent); color: #fff; }
 .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+.focusrow { display: grid; justify-items: start; gap: 2px; } .splurge:not([open]) { padding-block: 18px; gap: 0; }
+.whobar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; background: var(--surface); border-radius: 10px; padding: 6px; }
+.whobar button { border: 0; background: none; border-radius: 8px; min-height: 46px; font-family: var(--display); font-size: 1.15rem; }
+.whobar button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.suggest { background: var(--am); border-radius: 10px; padding: 14px; display: grid; gap: 10px; justify-items: start; }
 .goal { display: grid; gap: 8px; } .goal .meter { --strong: var(--accent); } .goal .gline { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .goal .btn { justify-self: start; }
 .pday { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 2px solid var(--line); }
@@ -1051,7 +1056,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   }
 
   function billForm() {
-    const id = state.billForm, b = id === "new" ? { who: state.who !== "all" ? state.who : M().people[0].id, every: "month", month: new Date().getMonth() + 1, ...billDraft() } : M().bills.find(x => x.id === id);
+    const id = state.billForm, b = id === "new" ? { who: planWho(), every: "month", month: new Date().getMonth() + 1, ...billDraft() } : M().bills.find(x => x.id === id);
     if (!b) return "";
     const del = `del:${id}`, next = id === "new" ? (isDay(b.due) ? b.due : "") : billNow(b).due;
     return `<form class="editor" id="billForm">
@@ -1081,8 +1086,15 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 
   // ---------- PAYCHECK PLAN ----------
   // Which check pays which bill. It lives inside the money item (money.plan), so it syncs like bills do.
-  const PLAN = () => (M().plan ||= { checks: [], save: null, debts: [], moved: {}, actual: {} });
-  const EVERY = [["2week", "Every 2 weeks"], ["week", "Every week"], ["twice", "Twice a month"], ["month", "Once a month"]];
+  // Each person has their own checks, bills, savings and debts, so the money never mixes. The first person's plan is
+  // money.plan; anyone else's sits in money.plans by id.
+  const me = () => M().people[0].id;
+  const planWho = () => M().people.some(x => x.id === state.moneyWho) ? state.moneyWho : me();
+  const blankPlan = () => ({ checks: [], save: null, debts: [], moved: {}, actual: {} });
+  const PLAN = (who = planWho()) => who === me() ? (M().plan ||= blankPlan()) : ((M().plans ||= {})[who] ||= blankPlan());
+  // Highest interest first, because that costs the least overall; then the smallest, to get one crossed off.
+  const byCost = (a, z) => (z.rate || 0) - (a.rate || 0) || a.left - z.left;
+  const EVERY = [["2week", "Every 2 weeks"], ["week", "Every week"], ["twice", "Twice a month"], ["month", "Once a month, same date"], ["nth", "Once a month, same weekday (like 4th Wednesday)"]];
   const cents = n => Math.round(n * 100) / 100;
   function paydays(c, from, to) {
     const out = new Set();
@@ -1091,24 +1103,31 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
       for (let k = shift(c.next, Math.ceil(gap / n) * n); k <= to; k = shift(k, n)) out.add(k);
     } else {
       const f = fromKey(from);
-      for (let i = 0; i < 10; i++) for (const d of [+c.next.slice(8), ...(c.every === "twice" ? [c.day2] : [])]) {
+      for (let i = 0; i < 10; i++) {
+        if (c.every === "nth") {
+          // The 4th Wednesday stays the 4th Wednesday. A 5th one means the last of the month.
+          const nx = fromKey(c.next), nth = Math.ceil(nx.getDate() / 7), y = f.getFullYear(), m = f.getMonth() + i, first = new Date(y, m, 1).getDay();
+          let dd = 1 + (nx.getDay() - first + 7) % 7 + (nth - 1) * 7; if (dd > new Date(y, m + 1, 0).getDate()) dd -= 7;
+          const k = keyOf(new Date(y, m, dd)); if (k >= from && k <= to) out.add(k);
+        } else for (const d of [+c.next.slice(8), ...(c.every === "twice" ? [c.day2] : [])]) {
         const y = f.getFullYear(), m = f.getMonth() + i, k = keyOf(new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate())));
         if (k >= from && k <= to) out.add(k);
+      }
       }
     }
     return [...out];
   }
   // The check you're living on now, then the ones after it. Each bill goes to the last check that lands before it's due.
   // If that one is too tight, the bill moves to an earlier check with room, so a heavy week gets spread out ahead of time.
-  function paycheckPlan() {
-    const p = PLAN(), t = todayKey(); if (!p.checks.length) return null;
+  function paycheckPlan(who = planWho()) {
+    const p = PLAN(who), t = todayKey(); if (!p.checks.length) return null;
     const by = {};
     p.checks.forEach(c => paydays(c, shift(t, -35), shift(t, 220)).forEach(k => {
       const g = by[k] ||= { date: k, amt: 0, living: 0, save: 0, debt: 0, bills: [], paid: [], holds: [], held: 0, used: 0 };
       g.amt += c.amount; g.living += c.living || 0; g.save += c.save || 0; g.debt += c.debt || 0;
     }));
     const all = Object.values(by).sort((a, z) => a.date < z.date ? -1 : 1), at = all.findLastIndex(g => g.date <= t), list = all.slice(Math.max(0, at), Math.max(0, at) + 6);
-    const cur = list[0], end = all[Math.max(0, at) + 6]?.date || shift(t, 220), mine = who => !p.who || p.who.includes(who);
+    const cur = list[0], end = all[Math.max(0, at) + 6]?.date || shift(t, 220), mine = w => (w || me()) === who;
     list.forEach(g => { if (isNum(p.actual?.[g.date])) g.amt = p.actual[g.date]; });
     // Money set aside from an earlier check for a later one: it left the first and is waiting for the second.
     Object.entries(p.moved || {}).forEach(([from, mv]) => Object.entries(mv).forEach(([kind, x]) => {
@@ -1143,41 +1162,46 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
       if (open) open.amt = cents(open.amt + amt); else list[j].holds.push({ kind, for: list[i].date, amt });
       list[j].used = cents(list[j].used + amt); list[i].held = cents(list[i].held + amt);
     }
-    const debt = p.debts.filter(d => d.left > 0).sort((a, z) => a.left - z.left)[0], need = p.save?.target ? Math.max(0, p.save.target - p.save.saved) : Infinity;
+    const debt = p.debts.filter(d => d.left > 0).sort(byCost)[0], need = p.save?.target ? Math.max(0, p.save.target - p.save.saved) : Infinity;
     list.forEach(g => {
       const mv = p.moved?.[g.date] || {}, fit = (want, left) => cents(Math.max(0, Math.min(want, left)));
       g.bills.sort((a, z) => a.due < z.due ? -1 : 1);
+      g.spare = cents(g.amt + g.held - g.used - g.living);
       let left = cents(g.amt + g.held - g.used - g.living - (mv.save?.amt || 0) - (mv.debt?.amt || 0));
       g.toSave = mv.save?.amt ?? fit(Math.min(g.save, need), left); if (!mv.save) left = cents(left - g.toSave);
       g.toDebt = mv.debt?.amt ?? (debt ? fit(Math.min(g.debt, debt.left), left) : 0); if (!mv.debt) left = cents(left - g.toDebt);
       g.free = left; g.moved = mv; g.debtRow = mv.debt ? p.debts.find(d => d.id === mv.debt.id) : debt;
     });
-    return { list: list.slice(0, 4), started: cur.date <= t };
+    // A pace that lasts: about half of what's really spare on average, so there's always some left to enjoy.
+    const avgSpare = list.reduce((a, g) => a + Math.max(0, g.spare), 0) / list.length, pace = Math.floor(avgSpare / 10) * 5, now2 = p.checks.reduce((a, c) => a + (c.save || 0) + (c.debt || 0), 0) / p.checks.length;
+    const costly = debt && (debt.rate || 0) >= 8 && (p.save?.saved || 0) >= 500;
+    const perDay = all.length / 255, saving = list.reduce((a, g) => a + g.toSave, 0) / list.length, doneOn = isFinite(need) && need > 0 && saving > 0 ? shift(t, Math.ceil(need / saving / perDay)) : null;
+    return { list: list.slice(0, 4), started: cur.date <= t, pace, costly: costly ? debt : null, offer: pace >= 10 && now2 === 0, doneOn };
   }
   function payForm() {
     const id = state.payForm, c = id === "new" ? { every: "2week" } : PLAN().checks.find(x => x.id === id); if (!c) return "";
-    const p = PLAN(), num = (f, label, ph, req) => `<div class="metric"><label for="pf-${f}">${label}</label><input class="field num" id="pf-${f}" type="number" inputmode="decimal" min="0" step="0.01" ${req ? "required" : ""} placeholder="${ph}" value="${c[f] ?? ""}"></div>`;
-    return `<form class="editor" id="payForm"><h3>${id === "new" ? "Add a paycheck" : "Edit paycheck"}</h3>
+    const num = (f, label, ph, req) => `<div class="metric"><label for="pf-${f}">${label}</label><input class="field num" id="pf-${f}" type="number" inputmode="decimal" min="0" step="0.01" ${req ? "required" : ""} placeholder="${ph}" value="${c[f] ?? ""}"></div>`;
+    return `<form class="editor" id="payForm"><h3>${id === "new" ? "Add a paycheck" : "Edit paycheck"}${planWho() === me() ? "" : ` for ${esc(person(planWho()).name)}`}</h3>
       <div class="form-grid">${num("amount", "Take-home amount ($)", "What lands in your account", true)}
         <div class="metric"><label for="pf-every">How often</label><select class="field" id="pf-every">${EVERY.map(([v, l]) => `<option value="${v}" ${c.every === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="metric"><label for="pf-next">Next payday</label><input class="field" id="pf-next" type="date" required value="${esc(c.next || "")}"></div>
         <div class="metric" id="pf-day2box" ${c.every === "twice" ? "" : "hidden"}><label for="pf-day2">The other payday (day of month)</label><input class="field num" id="pf-day2" type="number" inputmode="numeric" min="1" max="31" value="${c.day2 || 15}"></div></div>
       <h3>Set aside from each one</h3>
       <div class="form-grid">${num("living", "Groceries, gas, daily life ($)", "A guess is fine")}${num("save", "Savings ($)", "Even 10 counts")}${num("debt", "Extra toward debt ($)", "Optional")}</div>
-      ${M().people.length > 1 ? `<h3>Whose bills does your pay cover?</h3>${M().people.map(x => `<label class="checkrow"><input type="checkbox" data-pf-who="${esc(x.id)}" ${!p.who || p.who.includes(x.id) ? "checked" : ""}> ${esc(x.name)}</label>`).join("")}` : ""}
+      
       <div class="addrow"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-pay-form="">Cancel</button>${id !== "new" ? `<button class="linkbtn danger" type="button" data-pay-del="${esc(id)}">${state.confirm === "check:" + id ? "Tap again to delete" : "Delete paycheck"}</button>` : ""}</div></form>`;
   }
   function planCard() {
-    const plan = paycheckPlan(), p = PLAN(), md = k => fmt(k, { weekday: "short", month: "short", day: "numeric" });
+    const plan = paycheckPlan(), p = PLAN(), mineNow = planWho() === me(), nm = esc(person(planWho()).name), leftFor = mineNow ? "Left for you" : `Left for ${nm}`, md = k => fmt(k, { weekday: "short", month: "short", day: "numeric" });
     const row = (name, sub, amt, btn = "") => `<div class="planrow"><span class="pname">${name}${sub ? `<small>${sub}</small>` : ""}</span><span class="num">${usd(amt)}</span>${btn}</div>`;
-    const total = g => `<div class="planrow total ${g.free < 0 ? "short" : ""}"><span class="pname">${g.free < 0 ? "Short by" : "Left for you"}</span><span class="num">${usd(Math.abs(g.free))}</span></div>`;
+    const total = g => `<div class="planrow total ${g.free < 0 ? "short" : ""}"><span class="pname">${g.free < 0 ? "Short by" : leftFor}</span><span class="num">${usd(Math.abs(g.free))}</span></div>`;
     const bill = (b, act) => row(esc(b.name), `${b.due < todayKey() ? "Was due" : b.autopay ? "Autopay" : "Due"} ${md(b.due)}`, b.amt, act && b.first && !b.autopay ? `<button class="paybtn" data-pay="${esc(b.id)}">Paid</button>` : "");
     const holds = (g, act) => g.holds.map(h => row(`Set aside for the ${fmt(h.for, { month: "short", day: "numeric" })} check`, h.done ? "Done ✿" : "Those bills need a head start", h.amt, !act ? "" : h.done ? `<button class="linkbtn" data-unmove="${g.date}|${h.kind}">Undo</button>` : `<button class="paybtn" data-move="${h.kind}">Set aside</button>`)).join("");
     const held = g => g.held ? `<div class="planrow"><span class="pname">Set aside from earlier checks</span><span class="num winline">+${usd(g.held)}</span></div>` : "";
     const move = (g, kind, amt, name) => !amt ? "" : row(name, g.moved[kind] ? "Done ✿" : "", amt, g.moved[kind] ? `<button class="linkbtn" data-unmove="${g.date}|${kind}">Undo</button>` : `<button class="paybtn" data-move="${kind}">${kind === "save" ? "Moved it" : "Paid it"}</button>`);
-    const forms = p.checks.map(c => `<button class="linkbtn" data-pay-form="${esc(c.id)}">Edit ${p.checks.length > 1 ? usd(c.amount) + " paycheck" : "paycheck"}</button>`).join("");
+    const forms = p.checks.map(c => `<button class="linkbtn" data-pay-form="${esc(c.id)}">Edit ${p.checks.length > 1 ? usd(c.amount) + " check" : "paycheck"}</button>`).join("");
     if (state.payForm) return `<div class="card"><h2>Paycheck plan</h2>${payForm()}</div>`;
-    if (!plan) return `<div class="card"><h2>Paycheck plan</h2><p class="empty">Tell it when you get paid, and it works out which check covers which bill and what's left for you.</p><div><button class="btn" data-pay-form="new">Add my paycheck</button></div></div>`;
+    if (!plan) return `<div class="card"><h2>Paycheck plan</h2><p class="empty">${mineNow ? "Add when you get paid" : `Add when ${nm} gets paid`}, and it works out which check covers which bill and what's left.</p><div><button class="btn" data-pay-form="new">${mineNow ? "Add my paycheck" : "Add a paycheck"}</button></div></div>`;
     const [g, ...later] = plan.list, paid = g.paid.reduce((a, b) => a + b.amt, 0);
     return `<div class="card"><div class="card-head"><h2>${plan.started ? "This paycheck" : "First paycheck"}</h2><span class="note num">${md(g.date)} · ${usd(g.amt)}</span></div>
       <div>${held(g)}${paid ? row("Already handled", esc(g.paid.map(b => b.name).join(", ")), paid) : ""}
@@ -1185,23 +1209,26 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
         ${g.living ? row("Groceries, gas, daily life", "", g.living) : ""}
         ${holds(g, true)}${move(g, "save", g.toSave, "Savings")}${move(g, "debt", g.toDebt, `Extra to ${esc(g.debtRow?.name || "debt")}`)}${total(g)}</div>
       ${!g.debtRow && p.checks.some(c => c.debt) ? `<p class="note">Add a debt under Big goals and your extra debt money gets a spot in this plan.</p>` : ""}
-      ${g.free < 0 ? `<p class="note">This one's tight, and that's a math problem, not a you problem. Try asking one biller to move its due date, or lowering daily life for this check.</p>` : `<p class="note">Based on the full check, so take off anything extra you've already spent.</p>`}
+      ${!p.checks.some(x => x.living) ? `<p class="note">Groceries and gas aren't counted yet, so the real number is lower. Add a rough amount under Edit.</p>` : ""}
+      ${plan.offer ? `<div class="suggest"><div><b>${plan.costly ? `Put ${usd(plan.pace)} extra on ${esc(plan.costly.name)} each check?` : `Save ${usd(plan.pace)} from each check?`}</b><br>${plan.costly ? `It charges ${plan.costly.rate}%, more than savings usually earns.` : "That's about half of what's usually spare after bills. A tight check just saves what it can."}</div><button class="btn" data-pace="1">Yes, do that</button></div>` : ""}
+      ${plan.doneOn ? `<p class="note">At this pace, the ${usd(p.save.target)} goal is full around ${fmt(plan.doneOn, { month: "long", year: "numeric" })}.</p>` : ""}
+      ${g.free < 0 ? `<p class="note">This one's tight, and that's a math problem, not a you problem. Try asking one biller to move its due date, or a smaller daily life amount for this check.</p>` : `<p class="note">Based on the full check, so take off anything extra you've already spent.</p>`}
       ${state.payActual ? `<form class="addrow" id="actualForm"><input class="field num" id="actual-amt" type="number" inputmode="decimal" min="0" step="0.01" required aria-label="What this check really was" value="${g.amt}"><button class="btn" type="submit">Save</button></form>` : ""}
-      <div>${later.map(x => `<details class="nextcheck" data-routine="chk:${x.date}" ${state.openRoutines.has("chk:" + x.date) ? "open" : ""}><summary><span>${md(x.date)}</span><span class="num note">${x.bills.length} bill${x.bills.length === 1 ? "" : "s"} · ${x.free < 0 ? `short ${usd(-x.free)}` : `${usd(x.free)} left`}</span></summary>
-        ${held(x)}${x.bills.map(b => bill(b)).join("")}${holds(x)}${x.living ? row("Groceries, gas, daily life", "", x.living) : ""}${x.toSave ? row("Savings", "", x.toSave) : ""}${x.toDebt ? row("Extra to debt", "", x.toDebt) : ""}${total(x)}</details>`).join("")}</div>
+      <details class="nextcheck" data-routine="later" ${state.openRoutines.has("later") ? "open" : ""}><summary><span>Next checks</span><span class="note">${later.length ? md(later[0].date) : ""}</span></summary>${later.map(x => `<details class="nextcheck" data-routine="chk:${x.date}" ${state.openRoutines.has("chk:" + x.date) ? "open" : ""}><summary><span>${md(x.date)}</span><span class="num note">${x.bills.length} bill${x.bills.length === 1 ? "" : "s"} · ${x.free < 0 ? `short ${usd(-x.free)}` : `${usd(x.free)} left`}</span></summary>
+        ${held(x)}${x.bills.map(b => bill(b)).join("")}${holds(x)}${x.living ? row("Groceries, gas, daily life", "", x.living) : ""}${x.toSave ? row("Savings", "", x.toSave) : ""}${x.toDebt ? row("Extra to debt", "", x.toDebt) : ""}${total(x)}</details>`).join("")}</details>
       <div class="focusrow">${state.payActual ? "" : `<button class="linkbtn" data-pay-actual="1">This check was different</button>`}${forms}<button class="linkbtn" data-pay-form="new">Add another income</button></div></div>`;
   }
   function goalsCard() {
     const p = PLAN(), s = p.save, pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0;
     const bar = n => `<div class="meter" aria-hidden="true"><i style="width:${n}%"></i></div>`;
-    const debts = p.debts.slice().sort((a, z) => (a.left <= 0) - (z.left <= 0) || a.left - z.left);
-    return `<div class="card"><div class="card-head"><h2>Big goals</h2><button class="linkbtn" data-goals-edit="1">${state.goalsEdit ? "Done" : "Edit"}</button></div>
+    const debts = p.debts.slice().sort((a, z) => (a.left <= 0) - (z.left <= 0) || byCost(a, z));
+    return `<details class="card splurge" data-routine="goals$" ${state.goalsEdit || state.openRoutines.has("goals$") ? "open" : ""}><summary><h2>Savings and debt</h2><span class="note num">${s?.target ? `${usd(s.saved)} saved` : ""}</span><span class="splchev" aria-hidden="true">›</span></summary><div class="splbody"><div><button class="linkbtn" data-goals-edit="1">${state.goalsEdit ? "Done" : "Edit"}</button></div>
       ${s?.target ? `<div class="goalbox"><div class="card-head"><b>Savings</b><span class="note num">${usd(s.saved)} of ${usd(s.target)}</span></div>${bar(pct(s.saved, s.target))}</div>` : s?.saved ? `<div class="card-head"><b>Savings</b><span class="note num">${usd(s.saved)} so far</span></div>` : ""}
-      ${debts.map((d, i) => `<div class="goalbox"><div class="card-head"><b>${esc(d.name)}</b><span class="note num">${d.left > 0 ? `${usd(d.left)} left` : "Paid off ✿"}</span></div>${bar(d.left > 0 ? pct(d.start - d.left, d.start) : 100)}
+      ${debts.map((d, i) => `<div class="goalbox"><div class="card-head"><b>${esc(d.name)}</b><span class="note num">${d.left > 0 ? `${usd(d.left)} left${d.rate ? ` at ${d.rate}%` : ""}` : "Paid off ✿"}</span></div>${bar(d.left > 0 ? pct(d.start - d.left, d.start) : 100)}
         ${state.goalsEdit ? `<form class="addrow" data-debt-left="${esc(d.id)}"><input class="field num" type="number" inputmode="decimal" min="0" step="0.01" required aria-label="What's left on ${esc(d.name)}" value="${d.left}"><button class="btn ghost" type="submit">Update</button><button class="linkbtn danger" type="button" data-debt-del="${esc(d.id)}">${state.confirm === "debt:" + d.id ? "Tap again to remove" : "Remove"}</button></form>` : ""}</div>`).join("")}
-      ${debts.length ? `<p class="note">Extra money goes to the smallest one first, so you get to cross something off sooner. If one charges much more interest, paying that first costs less overall.</p>` : ""}
+      ${debts.length ? `<p class="note">Extra money goes to the highest interest first, because that costs the least overall. No rates added? Then it's the smallest first.</p>` : ""}
       ${state.goalsEdit || (!s?.target && !debts.length) ? `<form class="editor" id="saveGoalForm"><h3>Savings goal</h3><div class="form-grid"><div class="metric"><label for="sg-target">Goal ($)</label><input class="field num" id="sg-target" type="number" inputmode="decimal" min="1" step="0.01" required value="${s?.target ?? ""}"></div><div class="metric"><label for="sg-saved">Saved so far ($)</label><input class="field num" id="sg-saved" type="number" inputmode="decimal" min="0" step="0.01" value="${s?.saved ?? 0}"></div></div><div><button class="btn" type="submit">Save goal</button></div></form>
-      <form class="editor" id="debtForm"><h3>Add a debt</h3><div class="form-grid"><div class="metric"><label for="db-name">Name</label><input class="field" id="db-name" required maxlength="40" placeholder="Card, loan…"></div><div class="metric"><label for="db-left">What's left ($)</label><input class="field num" id="db-left" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div><p class="note">Keep the minimum payment on your bills list. This tracks the total.</p><div><button class="btn" type="submit">Add debt</button></div></form>` : ""}</div>`;
+      <form class="editor" id="debtForm"><h3>Add a debt</h3><div class="form-grid"><div class="metric"><label for="db-name">Name</label><input class="field" id="db-name" required maxlength="40" placeholder="Card, loan…"></div><div class="metric"><label for="db-left">What's left ($)</label><input class="field num" id="db-left" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="metric"><label for="db-rate">Interest rate % (optional)</label><input class="field num" id="db-rate" type="number" inputmode="decimal" min="0" max="100" step="0.01"></div></div><p class="note">Keep the minimum payment on your bills list. This tracks the total.</p><div><button class="btn" type="submit">Add debt</button></div></form>` : ""}</div></details>`;
   }
   function moveMoney(kind, el) {
     const g = paycheckPlan()?.list[0], p = PLAN(); if (!g) return;
@@ -1224,7 +1251,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   }
 
   function renderMoney() {
-    const mo = M(), who = "all", t = todayKey(), cyc = t.slice(0, 7); // everyone's bills in one list; each row still names whose it is
+    const mo = M(), who = planWho(), t = todayKey(), cyc = t.slice(0, 7); // everyone's bills in one list; each row still names whose it is
     const mine = mo.bills.filter(b => who === "all" || b.who === who);
     const rows = mine.map(b => ({ b, o: billNow(b) })).sort((a, z) => a.o.days - z.o.days || a.b.name.localeCompare(z.b.name));
     const nextId = rows.find(r => !r.b.autopay)?.b.id, sm = monthSummary(mine);
@@ -1236,36 +1263,29 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     const perMonth = mine.reduce((s, b) => s + yearly(b), 0) / 12;
     // Savings jars and money wins were removed from view; their data (mo.goals) stays saved untouched.
     const spl = (mo.splurges || []).filter(s => !s.bought), got = (mo.splurges || []).filter(s => s.bought), splTotal = spl.reduce((s, x) => s + (x.price || 0), 0);
-    const summary = `<div class="card">
-      <div class="card-head"><h2>Summary</h2><span class="note num">${sm.n ? `${sm.done} of ${sm.n} handled` : ""}</span></div>
-      <div class="meter" style="--strong: var(--good)" aria-hidden="true"><i style="width:${pct}%"></i></div>
-      <div class="sub">${!sm.n ? "Nothing due yet this month." : !sm.left ? "Every bill this month is handled ✿" : `${usd(sm.leftAmt)} left to pay this month`}</div>
-      <div class="stats">
-        <div class="stat"><b>${paidNow.filter(p => !p.late).length}</b><span>Paid on time</span></div>
-        <div class="stat"><b>${usd(Math.round(perMonth))}</b><span>Bills per month</span></div>
-      </div>
-    </div>`;
-    // Bills first, then subscriptions, the summary, and the splurge list last.
-    $("#tab-money").innerHTML = `${planCard()}${goalsCard()}
-    <div class="card">
-      <div class="card-head"><h2>${fmt(t, { month: "long" })} bills</h2>${state.billForm ? "" : `<button class="btn ghost" id="addBillBtn">Add a bill</button>`}</div>
+    // One checklist on top (this paycheck); everything you only need now and then is folded underneath.
+    const billsOpen = state.billForm || FOUND().length || !mo.bills.length || state.openRoutines.has("bills$");
+    const whobar = mo.people.length > 1 ? `<div class="whobar">${mo.people.map(x => `<button data-money-who="${esc(x.id)}" aria-pressed="${x.id === who}">${x.id === me() ? "Mine" : esc(x.name)}</button>`).join("")}</div>` : "";
+    $("#tab-money").innerHTML = `${whobar}${planCard()}
+    <details class="card splurge" data-routine="bills$" ${billsOpen ? "open" : ""}>
+      <summary><h2>${who === me() ? "My bills" : `${esc(person(who).name)}'s bills`}</h2><span class="note num">${sm.left ? `${usd(sm.leftAmt)} to go this month` : sm.n ? "All handled ✓" : ""}</span><span class="splchev" aria-hidden="true">›</span></summary>
+      <div class="splbody">${state.billForm ? "" : `<div><button class="btn ghost" id="addBillBtn">Add a bill</button></div>`}
       ${foundGroup()}
       ${state.billForm ? billForm() : ""}
       ${groups.map(([l, rs]) => `<div class="bgroup"><h3>${l}</h3>${rs.map(r => billRow(r, r.b.id === nextId)).join("")}</div>`).join("") ||
         `<p class="empty">No bills yet. Add one and it lands here, sorted by due date. Anything due in the next 3 days also shows at the top of Today.</p>`}
       ${paidNow.length ? `<div class="bgroup"><h3>Paid this month</h3>${paidNow.map(p => `<div class="bill paid"><div class="bmain"><span class="bname">${esc(p.name)}</span><span class="bmeta"><span class="due paid">Paid ${fmt(p.on, { month: "short", day: "numeric" })}${p.late ? "" : " · on time"}</span>${whoTag(p.who)}</span></div><span class="bamt num">${usd(p.amt)}</span><button class="linkbtn" data-unpay="${esc(p.id)}|${esc(p.cycle)}">Undo</button></div>`).join("")}</div>` : ""}
       ${skippedNow.length ? `<div class="bgroup"><h3>Skipped this month</h3>${skippedNow.map(({ b, c }) => `<div class="bill paid"><div class="bmain"><span class="bname">${esc(b.name)}</span><span class="bmeta"><span class="due">Not paying this time</span>${whoTag(b.who)}</span></div><span class="bamt num">${usd(b.amount)}</span><button class="linkbtn" data-unskip="${esc(b.id)}|${esc(c)}">Undo</button></div>`).join("")}</div>` : ""}
-    </div>
-
-    ${subs.length || cut.length ? `<div class="card">
+    ${subs.length || cut.length ? `<div class="bgroup">
       <div class="card-head"><h2>Subscriptions</h2><span class="note num">${usd(subs.reduce((s, b) => s + yearly(b), 0))} a year</span></div>
       <div>${subs.map(b => `<div class="subrow"><span class="bname">${esc(b.name)}</span>${whoTag(b.who)}<span class="num">${usd(yearly(b))}/yr</span><button class="linkbtn" data-cut="${esc(b.id)}">${state.confirm === "cut:" + b.id ? "Tap again: I cancelled it" : "I cancelled it"}</button></div>`).join("") || `<p class="empty">No subscriptions left on the list.</p>`}</div>
       ${cut.length ? `<div class="sub"><b class="num">${usd(cut.reduce((s, c) => s + c.yearly, 0))} a year</b> saved by cancelling ${cut.map(c => esc(c.name)).join(", ")} ✿</div>` : `<p class="note">Still using each of these? Cancelling one you've forgotten about is the easiest money you'll ever save.</p>`}
     </div>` : ""}
+      </div></details>
 
-    ${summary}
+    ${goalsCard()}
 
-    <details class="card splurge" data-routine="splurge" ${state.openRoutines.has("splurge") ? "open" : ""}>
+    ${who !== me() ? "" : `<details class="card splurge" data-routine="splurge" ${state.openRoutines.has("splurge") ? "open" : ""}>
       <summary><h2>Splurge list</h2><span class="note num">${spl.length ? `${spl.length} item${spl.length === 1 ? "" : "s"}${splTotal ? ` · ${usd(splTotal)}` : ""}` : "Empty"}</span><span class="splchev" aria-hidden="true">›</span></summary>
       <div class="splbody">
         ${spl.length ? `<div class="bgroup">${spl.map(s => `<div class="bill"><div class="bmain"><span class="bname">${esc(s.name)}</span>
@@ -1276,7 +1296,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
         <form class="addrow" id="splForm"><input class="field" id="spl-name" required maxlength="60" placeholder="Something you want"><input class="field num" id="spl-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Price (optional)"><input class="field" id="spl-url" type="url" placeholder="Link (optional)"><button class="btn ghost" type="submit">Add</button></form>
         ${got.length ? `<details class="routine"><summary>Treated myself <span class="note">(${got.length})</span></summary><div class="bgroup" style="margin-top:10px">${got.slice().reverse().map(s => `<div class="bill paid"><div class="bmain"><span class="bname">${esc(s.name)}</span><span class="bmeta"><span class="due paid">Bought ${fmt(s.bought, { month: "short", day: "numeric" })}</span></span></div>${s.price ? `<span class="bamt num">${usd(s.price)}</span>` : ""}<button class="linkbtn" data-spl-undo="${esc(s.id)}">Undo</button></div>`).join("")}</div></details>` : ""}
       </div>
-    </details>`;
+    </details>`}`;
   }
 
   const moneyChanged = () => { saveMoney(); renderBillBanner(); if (state.tab === "money") renderMoney(); };
@@ -1526,8 +1546,8 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     return `<button class="tile t-h" data-tab="habits"><span class="tt">Habits</span><span class="tv">${SLOT_LABEL[s]}: ${n ? `${n} thing${n === 1 ? "" : "s"}` : "all done ✓"}</span></button>`;
   }
   function moneyTile() {
-    const g = paycheckPlan()?.list[0], next = M().bills.map(b => ({ b, o: billNow(b) })).filter(r => !r.b.autopay).sort((a, z) => a.o.days - z.o.days)[0];
-    const found = FOUND().length, bill = next ? `<span class="ts">${next.o.days < 0 ? "Still to pay" : "Pay next"}</span><span class="tv">${esc(next.b.name)}, ${usd(next.b.amount)}</span><span class="ts">${next.o.days < 0 ? "Was due" : "Due"} ${shortDay(next.o.due)}</span>` : "";
+    const g = paycheckPlan(me())?.list[0], next = M().bills.map(b => ({ b, o: billNow(b) })).filter(r => !r.b.autopay).sort((a, z) => a.o.days - z.o.days)[0];
+    const found = FOUND().length, bill = next ? `<span class="ts">${next.o.days < 0 ? "Still to pay" : "Pay next"}</span><span class="tv">${(next.b.who || me()) === me() ? "" : `${esc(person(next.b.who).name)}: `}${esc(next.b.name)}, ${usd(next.b.amount)}</span><span class="ts">${next.o.days < 0 ? "Was due" : "Due"} ${shortDay(next.o.due)}</span>` : "";
     return `<button class="tile t-p" data-tab="money">${g ? `<span class="tt">${g.free < 0 ? "Short by" : "Left for you"}</span><span class="tbig num">${usd(Math.abs(Math.round(g.free)))}</span>` : `<span class="tt">Money</span>`}${bill}
       ${!g ? `<span class="tv" style="margin-top:10px">Add your paycheck to see what's left for you</span>` : ""}${found ? `<span class="ts">${found} new from email</span>` : ""}</button>`;
   }
@@ -1563,7 +1583,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   const moveWeek = () => weekOf(todayKey()).reduce((n, k) => n + workoutsOn(day(k)), 0);
   const goalLine = () => `${spanishDays()} of ${SPANISH_DAYS} Spanish days`;
   function renderGoals() {
-    const k = todayKey(), d = day(k), es = spanishDays(), mv = moveWeek(), want = state.config.moveGoal || 3, book = state.config.book, month = Object.keys(state.days).filter(x => x.slice(0, 7) === k.slice(0, 7) && didWalk(state.days[x])).length, plan = planOf("moves", k), sv = PLAN().save, debts = PLAN().debts.filter(x => x.left > 0);
+    const k = todayKey(), d = day(k), es = spanishDays(), mv = moveWeek(), want = state.config.moveGoal || 3, book = state.config.book, month = Object.keys(state.days).filter(x => x.slice(0, 7) === k.slice(0, 7) && didWalk(state.days[x])).length, plan = planOf("moves", k), sv = PLAN(me()).save, debts = PLAN(me()).debts.filter(x => x.left > 0);
     const bar = p => `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(p * 100))}%"></i></div>`;
     const check = (attr, on, label, side) => `<div class="dh"><button class="dcheck" ${attr} aria-pressed="${on}"><i>${on ? "✓" : ""}</i><span>${label}</span>${side ? `<small class="num">${side}</small>` : ""}</button></div>`;
     const esCount = id => Object.values(state.days).filter(x => x.es?.[id]).length;
@@ -1782,6 +1802,12 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     if (el.dataset.got) { const g = state.config.groceries.find(x => x.id === el.dataset.got); if (g) g.got = !g.got; saveConfig(); return renderGroceries(); }
     if (el.dataset.grDel) { state.config.groceries = state.config.groceries.filter(x => x.id !== el.dataset.grDel); saveConfig(); return renderGroceries(); }
     if (el.dataset.grClear) { state.config.groceries = state.config.groceries.filter(x => !x.got); saveConfig(); return renderGroceries(); }
+    if (el.dataset.moneyWho) { Object.assign(state, { moneyWho: el.dataset.moneyWho, payForm: null, billForm: null, goalsEdit: false, payActual: false, confirm: null }); return renderMoney(); }
+    if (el.dataset.pace) {
+      const plan = paycheckPlan(), p = PLAN(), avg = p.checks.reduce((a, c) => a + c.amount, 0) / p.checks.length; if (!plan) return;
+      p.checks.forEach(c => { c[plan.costly ? "debt" : "save"] = Math.round(plan.pace * c.amount / avg / 5) * 5; });
+      burst(el); toast("Added to every check. Change it any time under Edit."); return moneyChanged();
+    }
     if (el.dataset.payForm !== undefined) { state.payForm = el.dataset.payForm || null; state.confirm = null; renderMoney(); return $("#pf-amount")?.focus(); }
     if (el.dataset.payDel) { if (!tapTwice("check:" + el.dataset.payDel)) return; PLAN().checks = PLAN().checks.filter(c => c.id !== el.dataset.payDel); state.payForm = null; return moneyChanged(); }
     if (el.dataset.payActual) { state.payActual = true; renderMoney(); return $("#actual-amt")?.focus(); }
@@ -1922,14 +1948,13 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
       const amt = id => Math.max(0, cents(parseFloat($("#pf-" + id).value) || 0)), next = $("#pf-next").value, every = $("#pf-every").value;
       if (!amt("amount") || !isDay(next)) return;
       if (Math.abs(daysUntil(next)) > 400) { $("#pf-next").setCustomValidity("Pick a payday within the next year."); $("#pf-next").reportValidity(); return $("#pf-next").setCustomValidity(""); }
-      const fields = { amount: amt("amount"), every, next, day2: Math.min(31, Math.max(1, parseInt($("#pf-day2").value, 10) || 15)), living: amt("living"), save: amt("save"), debt: amt("debt") }, p = PLAN(), who = $$("[data-pf-who]", f);
-      if (who.length) p.who = who.filter(x => x.checked).map(x => x.dataset.pfWho);
+      const fields = { amount: amt("amount"), every, next, day2: Math.min(31, Math.max(1, parseInt($("#pf-day2").value, 10) || 15)), living: amt("living"), save: amt("save"), debt: amt("debt") }, p = PLAN();
       if (state.payForm === "new") p.checks.push({ id: "c-" + uid(), ...fields }); else Object.assign(p.checks.find(c => c.id === state.payForm) || {}, fields);
       state.payForm = null; toast("Paycheck plan ready ✿"); return moneyChanged();
     }
     if (f.id === "actualForm") { const n = parseFloat($("#actual-amt").value), g = paycheckPlan()?.list[0]; if (g && n >= 0) (PLAN().actual ||= {})[g.date] = cents(n); state.payActual = false; return moneyChanged(); }
     if (f.id === "saveGoalForm") { const target = parseFloat($("#sg-target").value); if (!(target > 0)) return; PLAN().save = { target: cents(target), saved: Math.max(0, cents(parseFloat($("#sg-saved").value) || 0)) }; toast("Goal saved ✿"); return moneyChanged(); }
-    if (f.id === "debtForm") { const name = $("#db-name").value.trim(), left = cents(parseFloat($("#db-left").value)); if (!name || !(left > 0)) return; PLAN().debts.push({ id: "d-" + uid(), name, start: left, left }); return moneyChanged(); }
+    if (f.id === "debtForm") { const name = $("#db-name").value.trim(), left = cents(parseFloat($("#db-left").value)); if (!name || !(left > 0)) return; PLAN().debts.push({ id: "d-" + uid(), name, start: left, left, rate: Math.max(0, parseFloat($("#db-rate").value) || 0) }); return moneyChanged(); }
     if (f.dataset.debtLeft) { const d = PLAN().debts.find(x => x.id === f.dataset.debtLeft), n = parseFloat(f.querySelector("input").value); if (d && n >= 0) { d.left = cents(n); d.start = Math.max(d.start, d.left); toast(`${d.name} updated`); } return moneyChanged(); }
     if (f.id === "trayForm") {
       const last = $("#tr-last").value, every = parseInt($("#tr-every").value, 10);
