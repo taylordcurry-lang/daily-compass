@@ -387,7 +387,7 @@ header.top { display: flex; justify-content: space-between; align-items: flex-en
 header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 .easybtn { border: 2px solid var(--accent); background: none; color: var(--ink); border-radius: 10px; padding: 9px 13px; font-weight: 700; white-space: nowrap; }
 .easybtn[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.dash { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; grid-template-areas: "tray tray" "h h" "p a" "p d" "w w" "s l" "g c"; }
+.dash { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; grid-template-areas: "p a" "p d" "w w" "h y" "tray g"; }
 .tile { border: 0; text-align: left; background: var(--surface); border-radius: 10px; padding: 16px; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; overflow-wrap: anywhere; }
 .tile .tt { font-family: var(--display); font-size: 1.2rem; line-height: 1.2; margin-bottom: 6px; display: block; }
 .tile .tv { font-size: 1.12rem; line-height: 1.3; font-weight: 500; display: block; }
@@ -395,7 +395,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 .tile .tbig { font-family: var(--display); font-size: clamp(1.7rem, 10vw, 2.7rem); line-height: 1.15; display: block; margin-bottom: 12px; }
 .t-h { grid-area: h; } .t-p { grid-area: p; background: var(--accent); color: #fff; } .t-p .ts { color: #ffe6da; }
 .t-a { grid-area: a; background: var(--orange); } .t-d { grid-area: d; background: var(--hot); } .t-a .ts, .t-d .ts { color: var(--ink); }
-.t-w { grid-area: w; } .t-s { grid-area: s; } .t-l { grid-area: l; } .t-g { grid-area: g; } .t-c { grid-area: c; } .t-tray { grid-area: tray; }
+.t-w { grid-area: w; } .t-g { grid-area: g; } .t-y { grid-area: y; } .t-tray { grid-area: tray; }
 .dh { display: flex; align-items: center; gap: 4px; }
 .dcheck { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 4px 0; border: 0; background: none; text-align: left; font-size: 1.1rem; font-weight: 500; }
 .dcheck i { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--accent); display: grid; place-items: center; font-style: normal; font-size: .9rem; font-weight: 800; color: #fff; }
@@ -409,7 +409,14 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 .dwk i { display: block; width: 7px; height: 7px; border-radius: 50%; margin: 4px auto 0; background: var(--accent); } .dwk i.no { visibility: hidden; }
 .dwk .on { background: var(--accent); color: #fff; } .dwk .on small { color: #fff; } .dwk .on i { background: #fff; }
 .tile .meter { margin: 4px 0 8px; --strong: var(--accent); }
-.t-l .btn { margin-top: 10px; white-space: normal; padding: 9px 12px; }
+.t-tray.due { background: var(--accent); color: #fff; } .t-tray.due .ts { color: #ffe6da; } .t-tray.due .btn { background: #fff; color: var(--accent); margin-top: 10px; white-space: normal; }
+.tabbar { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 3px solid var(--accent); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.tabbar div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.tabbar button { border: 0; background: none; border-radius: 8px; min-height: 46px; font-weight: 600; font-size: 1rem; padding: 0; }
+.tabbar button[aria-current="page"] { background: var(--accent); color: #fff; }
+.wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+.goal { display: grid; gap: 8px; } .goal .meter { --strong: var(--accent); } .goal .gline { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.goal .btn { justify-self: start; }
 .pday { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 2px solid var(--line); }
 .pday .dn { font-family: var(--display); font-size: 1.5rem; line-height: 1.1; } .pday .dn small { font: 500 .9rem var(--body); display: block; color: var(--muted); }
 .pday.today .dn { color: var(--accent); }
@@ -417,14 +424,14 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 .pline { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; font-size: .95rem; }
 @media (min-width: 860px) {
   .wrap.home { max-width: 1080px; }
-  .dash { gap: 16px; grid-template-columns: 1.25fr 1fr 1fr; grid-template-areas: "tray tray tray" "h p a" "h p d" "w w w" "s l g" "c c c"; }
+  .dash { gap: 16px; grid-template-columns: 1.2fr 1fr 1fr; grid-template-areas: "p a h" "p d y" "w w w" "tray g g"; }
   .dwk { gap: 8px; text-align: left; } .dwk > span { padding: 10px; } .dwk i { display: none; }
   .dwk em { display: block; font-style: normal; font-size: .92rem; font-weight: 500; line-height: 1.35; min-height: 3.8em; margin-top: 4px; overflow-wrap: anywhere; }
 }
 @media print {
   @page { margin: 14mm; }
-  body { background: #fff; } body::before, body::after, header.top, #backbar, footer, .noprint, .toast { display: none !important; }
-  .wrap { max-width: none; padding: 0; } .card { background: none; padding: 0; } .pday { break-inside: avoid; } .field { background: none; border: 0; border-bottom: 1px solid #999; border-radius: 0; }
+  body { background: #fff; } body::before, body::after, header.top, #backbar, .tabbar, footer, .noprint, .toast { display: none !important; }
+  .wrap { max-width: none; padding: 0; } .card { background: none; padding: 0; } .pday { break-inside: avoid; } .field { background: none; border: 0; border-bottom: 1px solid #999; border-radius: 0; } .field::placeholder { color: transparent; }
 }
 </style>
 </head>
@@ -433,7 +440,6 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 <div class="wrap">
   <header class="top" id="topbar">
     <div><div id="todayLine"></div><h1 id="greeting">Hello</h1></div>
-    <button class="easybtn" data-low="1" aria-pressed="false">Easy day</button>
   </header>
 
   <div class="backbar" id="backbar" hidden>
@@ -527,10 +533,14 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 
   <!-- LEARNING PATH: rendered by renderPath() -->
   <section id="tab-path" hidden style="display:grid;gap:16px"></section>
+  <!-- GOALS: rendered by renderGoals() -->
+  <section id="tab-goals" hidden style="display:grid;gap:14px"></section>
   <div class="toast" id="toast" role="status" hidden></div>
 
   <footer><div id="saveNote">Loading…</div><div id="syncNote" role="status"></div></footer>
 </div>
+
+<nav class="tabbar" aria-label="Main"><div><button data-tab="home">Home</button><button data-tab="habits">Habits</button><button data-tab="goals">Goals</button><button data-tab="money">Money</button><button data-tab="plan">Week</button></div></nav>
 
 <script src="compass-sync.js"></script>
 <script>
@@ -667,6 +677,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     showTab(state.tab);
   }
   function syncStatus(s) {
+    if (s.state === "ok") setup2027();
     const when = CompassSync.ago(s.lastOk);
     // Synced, yet nothing from the PC ever arrived: the code is almost certainly off by a letter.
     const empty = s.state === "ok" && !state.money.updated && !state.appts.updated;
@@ -684,7 +695,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   function startSync() {
     renderSyncCard();
     const code = syncCode();
-    if (!code) return;
+    if (!code) return setup2027();
     // Older versions skipped money rows, so pull everything once to pick up any they passed over.
     try { const s = JSON.parse(localStorage.getItem("dc:sync") || "null"); if (s && !s.money) localStorage.setItem("dc:sync", JSON.stringify({ ...s, cursor: 0, money: 1 })); } catch {}
     sync = CompassSync.create({
@@ -730,7 +741,9 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   // How often, not how many in a row: this number only ever dips slowly, and a missed day can't zero it.
   const timesIn30 = id => lastN(30).filter(k => day(k).habits[id]).length;
   const isSkipped = (d, id) => !!d.skipped?.[id];
-  const slotHabits = s => state.config.habits.filter(h => slotOf(h) === s);
+  // Parked habits stay saved (with their history) but are off the daily list; workouts, reading and steps moved to Goals.
+  const dailyHabits = () => state.config.habits.filter(h => !h.parked);
+  const slotHabits = s => dailyHabits().filter(h => slotOf(h) === s);
   // Only parts of the day that have habits get a tab; Daytime disappears when it's empty.
   const activeSlots = () => SLOTS.filter(([s]) => slotHabits(s).length);
   function slotNow() {
@@ -824,8 +837,9 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   function editorBlock(s, list, fit) {
     return `<div class="editor">
       <h3>${SLOT_LABEL[s]} habits</h3>
-      ${list.map(h => `<div class="basicedit"><div class="edit-row"><b>${esc(h.name)}</b><button class="linkbtn danger" data-remove-habit="${esc(h.id)}">Remove</button></div>
+      ${list.map(h => `<div class="basicedit"><div class="edit-row"><b>${esc(h.name)}</b><button class="linkbtn danger" data-remove-habit="${esc(h.id)}">Take off list</button></div>
         <label class="checkrow"><input type="checkbox" data-core-for="${esc(h.id)}" ${isBasic(h) ? "checked" : ""}> Keep on easy days</label></div>`).join("")}
+      ${state.config.habits.filter(h => h.parked && slotOf(h) === s).map(h => `<div class="edit-row"><span class="note">${esc(h.name)}, off your list</span><button class="linkbtn" data-unpark="${esc(h.id)}">Add back</button></div>`).join("")}
       <form class="addrow" data-add-habit="${s}"><input class="field" id="newHabit-${s}" placeholder="Add a ${SLOT_LABEL[s].toLowerCase()} habit" maxlength="40"><button class="btn" type="submit">Add</button></form>
       ${list.some(h => h.fitness) ? `<h3>Workout apps</h3>
       ${fit.map((a, i) => `<div class="edit-row"><span>${esc(a.name || a.url)}</span><button class="linkbtn danger" data-remove-fit="${i}">Remove</button></div>`).join("")}
@@ -880,6 +894,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
         <div class="card-head"><h2>Routines</h2><span class="pct num">${done}<small> done</small></span></div>
         <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
         <div class="card-head"><div class="note">${msg}</div><button class="linkbtn" id="editBtn">${state.editing ? "Done editing" : "Edit habits"}</button></div>
+        ${k === todayKey() ? `<div><button class="easybtn" data-low="1" aria-pressed="${!!d.low}">Easy day</button></div>` : ""}
       </div>${slots.map(block).join("")}`;
   }
 
@@ -895,7 +910,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   };
   const metricVal = (k, m) => {
     const d = state.days[k]; if (!d) return null;
-    if (m === "habits") { const due = state.config.habits.filter(h => counts(h, d)); return due.length && d.updated ? Math.round(due.filter(h => d.habits[h.id]).length / due.length * 100) : null; }
+    if (m === "habits") { const due = dailyHabits().filter(h => counts(h, d)); return due.length && d.updated ? Math.round(due.filter(h => d.habits[h.id]).length / due.length * 100) : null; }
     return isNum(d[m]) ? d[m] : null;
   };
 
@@ -926,13 +941,13 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
         <text x="${W - R}" y="${H - 6}" text-anchor="end">${fmt(keys[29], { month: "short", day: "numeric" })}</text>
       </svg>`;
     }
-    const hk = lastN(28), t = todayKey(), hs = state.config.habits;
+    const hk = lastN(28), t = todayKey(), hs = dailyHabits();
     $("#heatBox").innerHTML = hs.length ? `<table class="heat"><tbody>${hs.map(h => `<tr class="${slotOf(h)}"><th>${esc(hname(h))} <span class="pill ${slotOf(h)}">${timesIn30(h.id)}d</span></th>${hk.map(k => `<td class="${day(k).habits[h.id] ? "on" : isSkipped(day(k), h.id) ? "skip" : ""} ${k === t ? "today" : ""}" title="${esc(hname(h))} · ${fmt(k, { month: "short", day: "numeric" })}"></td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="empty">Add habits on the Today tab to fill this grid.</p>`;
   }
 
   // ---------- WEEK ----------
   function weekData() {
-    const keys = lastN(7), hs = state.config.habits;
+    const keys = lastN(7), hs = dailyHabits();
     const logged = keys.filter(k => state.days[k]?.updated);
     const due = keys.reduce((s, k) => s + hs.filter(h => counts(h, day(k))).length, 0); // skipped habits leave the denominator
     const habitPct = due && logged.length ? Math.round(logged.reduce((s, k) => s + hs.filter(h => day(k).habits[h.id]).length, 0) / due * 100) : null;
@@ -1032,7 +1047,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     const n = FOUND().length;
     box.hidden = !due.length && !n;
     box.innerHTML = box.hidden ? "" : `<div class="banner"><div class="banner-head"><h3>Bills coming up</h3><button class="linkbtn" data-tab="money">${n ? "Review ›" : "All bills ›"}</button></div>
-      ${due.slice(0, 3).map(r => billRow(r, false, true)).join("")}${due.length > 3 ? `<div class="note">${due.length - 3} more on the Finances tab</div>` : ""}${n ? `<div class="note">${n} found in your email, waiting for your OK</div>` : ""}</div>`;
+      ${due.slice(0, 3).map(r => billRow(r, false, true)).join("")}${due.length > 3 ? `<div class="note">${due.length - 3} more on the Money tab</div>` : ""}${n ? `<div class="note">${n} found in your email, waiting for your OK</div>` : ""}</div>`;
   }
 
   function billForm() {
@@ -1414,7 +1429,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 
   // ---------- Invisalign ----------
   // Trays change every `every` days from the last change; tapping "I changed them" starts the next countdown.
-  const DEFAULT_ALIGNER = { last: "2026-11-19", every: 10 };
+  const DEFAULT_ALIGNER = { last: "2026-12-27", every: 10 };
   const aligner = () => ({ ...DEFAULT_ALIGNER, ...(state.config.aligner || {}) });
   const TOOTH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 4.5 2 7 .5 2.5 1 6.5 2.5 6.5S9 16 12 16s3 5 4.5 5 2-4 2.5-6.5c.5-2.5 2-4 2-7C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/></svg>`;
   function renderTrayBanner() {
@@ -1446,9 +1461,10 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   const SECTIONS = [
     { id: "today", name: "Check-in" },
     { id: "habits", name: "Habits" },
+    { id: "goals", name: "Goals" },
     { id: "plan", name: "This week" },
     { id: "groceries", name: "Groceries" },
-    { id: "money", name: "Finances" },
+    { id: "money", name: "Money" },
     { id: "appts", name: "Appointments" },
     { id: "path", name: "Learning path" },
     // The vault lives on the PC, so on the phone this hands off to Obsidian's own app (synced by Obsidian Sync).
@@ -1496,24 +1512,18 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     } catch {}
     return "";
   }
-  const HOME_MORE = ["appts", "habits", "path", "notes", "week", "trends"]; // everything a tile doesn't already open
+  const HOME_MORE = ["today", "appts", "path", "notes", "week", "trends"]; // everything a tile doesn't already open
   const niceTime = t => /^\d{2}:\d{2}/.test(t || "") ? new Date(2000, 0, 1, +t.slice(0, 2), +t.slice(3, 5)).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
   const weekOf = k => { const s = shift(k, -fromKey(k).getDay()); return Array.from({ length: 7 }, (_, i) => shift(s, i)); }; // Sunday first
   const apptsOn = k => A().items.filter(a => a.status === "approved" && a.date === k).sort(byWhen);
   const billsOn = k => M().bills.flatMap(b => { const o = occurrence(b, +k.slice(0, 4), +k.slice(5, 7) - 1); return o.due === k && o.due >= (b.since || "") && !skips(b.id)[o.cycle] ? [{ ...b, done: !!M().paid[b.id]?.[o.cycle] || (b.autopay && k < todayKey()) }] : []; });
+  const trayDay = k => { const al = aligner(), n = Math.round((fromKey(k) - fromKey(al.last)) / 864e5); return n > 0 && n % al.every === 0 && k >= todayKey(); };
   const planOf = (what, k) => state.config.plan?.[what]?.[k] || "";
   const SPANISH_DAYS = 75, SPANISH = ["Palteca", "30 min of Dreaming Spanish", "Say it out loud", "Journal a few lines", "Book a lesson"];
 
   function habitTile() {
-    const k = todayKey(), d = day(k), slot = slotNow(), list = slotHabits(slot).filter(h => counts(h, d)), next = list.find(h => !d.habits[h.id]), left = slotHabits(slot).filter(h => !isSkipped(d, h.id)).length - list.length;
-    const row = h => {
-      const on = !!d.habits[h.id], v = variantOf(h, k), fit = h.fitness && !on ? fitApps()[0] : null;
-      return `<div class="dh"><button class="dcheck ${h === next ? "next" : ""}" data-habit="${esc(h.id)}" aria-pressed="${on}"><i>${on ? "✓" : ""}</i><span>${esc(h.name)}</span>${v ? `<small>${esc(v.label)}</small>` : ""}</button>${fit ? `<a class="linkbtn" href="${esc(fit.url)}" target="_blank" rel="noopener">Open app</a>` : hasRoutine(h) && !on ? `<button class="linkbtn" data-routine-open="${esc(h.id)}" aria-label="See the steps for ${esc(h.name)}">Steps</button>` : ""}</div>`;
-    };
-    return `<section class="tile t-h"><span class="tt">${{ am: "This morning", any: "This afternoon", pm: "This evening" }[slot]}</span>
-      ${list.map(row).join("") || `<span class="tv">Nothing on this list.</span>`}
-      ${list.length && !next ? `<span class="ts">All done. The rest of the time is yours.</span>` : ""}
-      <div class="dfoot"><button class="linkbtn" data-tab="habits">${d.low && left > 0 ? `${left} more, optional` : "All habits"}</button></div></section>`;
+    const d = day(todayKey()), s = slotNow(), n = slotHabits(s).filter(h => counts(h, d) && !d.habits[h.id]).length;
+    return `<button class="tile t-h" data-tab="habits"><span class="tt">Habits</span><span class="tv">${SLOT_LABEL[s]}: ${n ? `${n} thing${n === 1 ? "" : "s"}` : "all done ✓"}</span></button>`;
   }
   function moneyTile() {
     const g = paycheckPlan()?.list[0], next = M().bills.map(b => ({ b, o: billNow(b) })).filter(r => !r.b.autopay).sort((a, z) => a.o.days - z.o.days)[0];
@@ -1521,25 +1531,63 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     return `<button class="tile t-p" data-tab="money">${g ? `<span class="tt">${g.free < 0 ? "Short by" : "Left for you"}</span><span class="tbig num">${usd(Math.abs(Math.round(g.free)))}</span>` : `<span class="tt">Money</span>`}${bill}
       ${!g ? `<span class="tv" style="margin-top:10px">Add your paycheck to see what's left for you</span>` : ""}${found ? `<span class="ts">${found} new from email</span>` : ""}</button>`;
   }
+  // Invisalign: always on Home, and it turns into a button on the day.
   function trayTile() {
-    const al = aligner(), n = daysUntil(shift(al.last, al.every)); if (n > 0) return "";
-    return `<section class="tile t-tray"><span class="tt">Time for new Invisalign trays</span><div><button class="btn" data-tray-done="1">I changed them</button></div></section>`;
+    const al = aligner(), next = shift(al.last, al.every), n = daysUntil(next);
+    if (n > 0) return `<button class="tile t-tray" data-tab="today"><span class="tt">New trays</span><span class="tv">${n === 1 ? "Tomorrow" : `In ${n} days`}</span><span class="ts">${fmt(next, { weekday: "short", month: "short", day: "numeric" })}</span></button>`;
+    return `<section class="tile t-tray due"><span class="tt">New trays${n === 0 ? " today" : ""}</span><span class="ts">${n < 0 ? `Were due ${shortDay(next)}` : "Invisalign, every " + al.every + " days"}</span><button class="btn" data-tray-done="1">I changed them</button></section>`;
   }
   function renderHome() {
     const k = todayKey(), appt = A().items.filter(a => a.status === "approved" && daysUntil(a.date) >= 0).sort(byWhen)[0], review = A().items.filter(a => a.status === "review").length;
-    const dinner = planOf("dinners", k), sv = PLAN().save, es = Object.values(state.days).filter(d => d.spanish).length, esNow = !!day(k).spanish, gro = (state.config.groceries || []).filter(g => !g.got).length;
-    const week = weekOf(k).map(x => { const ev = [...apptsOn(x).map(a => a.title), ...billsOn(x).filter(b => !b.done).map(b => `${b.name} due`), planOf("moves", x), planOf("dinners", x)].filter(Boolean); return `<span class="${x === k ? "on" : ""}"><small>${fmt(x, { weekday: "short" })}</small>${+x.slice(8)}<i class="${ev.length ? "" : "no"}"></i><em>${ev.slice(0, 3).map(esc).join("<br>")}</em></span>`; }).join("");
+    const dinner = planOf("dinners", k), gro = (state.config.groceries || []).filter(g => !g.got).length;
+    const week = weekOf(k).map(x => { const ev = [...apptsOn(x).map(a => a.title), ...billsOn(x).filter(b => !b.done).map(b => `${b.name} due`), planOf("moves", x), planOf("dinners", x), trayDay(x) && "New trays"].filter(Boolean); return `<span class="${x === k ? "on" : ""}"><small>${fmt(x, { weekday: "short" })}</small>${+x.slice(8)}<i class="${ev.length ? "" : "no"}"></i><em>${ev.slice(0, 3).map(esc).join("<br>")}</em></span>`; }).join("");
     const more = SECTIONS.filter(s => HOME_MORE.includes(s.id)).map(s => `<button class="homebtn ${s.id}" data-tab="${s.id}"><span class="hicon">${SECTION_ICONS[s.id]}</span><span class="htext"><b>${s.name}</b><small>${esc(sectionStatus(s.id))}</small></span></button>`).join("");
-    $(".easybtn").setAttribute("aria-pressed", !!day(k).low);
-    $("#tab-home").innerHTML = `<div class="dash">${trayTile()}${habitTile()}${moneyTile()}
+    $("#tab-home").innerHTML = `<div class="dash">${moneyTile()}
       <button class="tile t-a" data-tab="appts"><span class="tt">Next up</span>${appt ? `<span class="tv">${esc(appt.title)}</span><span class="ts">${[shortDay(appt.date), niceTime(appt.time)].filter(Boolean).join(", ")}</span>` : `<span class="tv">Nothing booked</span>`}${review ? `<span class="ts">${review} to review</span>` : ""}</button>
       <button class="tile t-d" data-tab="plan"><span class="tt">Dinner</span><span class="tv">${dinner ? esc(dinner) : "Pick something"}</span></button>
       <button class="tile t-w" data-tab="plan"><span class="tt">This week</span><span class="dwk">${week}</span></button>
-      <button class="tile t-s" data-tab="money"><span class="tt">Savings</span>${sv?.target ? `<span class="meter"><i style="width:${Math.min(100, Math.round(sv.saved / sv.target * 100))}%"></i></span><span class="ts num">${usd(sv.saved)} of ${usd(sv.target)}</span>` : `<span class="tv">${sv?.saved ? `${usd(sv.saved)} so far` : "Set a goal"}</span>`}</button>
-      <section class="tile t-l"><span class="tt">Spanish</span><span class="meter"><i style="width:${Math.min(100, es / SPANISH_DAYS * 100)}%"></i></span><span class="ts num">${es} of ${SPANISH_DAYS} days</span>${esNow ? "" : `<span class="ts">Idea: ${SPANISH[fromKey(k).getDate() % SPANISH.length]}</span>`}<button class="btn ${esNow ? "ghost" : ""}" data-spanish="1" aria-pressed="${esNow}">${esNow ? "Done today ✓" : "Did some"}</button></section>
-      <button class="tile t-g" data-tab="groceries"><span class="tt">Groceries</span><span class="tv">${gro ? `${gro} to get` : "List is empty"}</span></button>
-      <button class="tile t-c" data-tab="today"><span class="tt">Check-in</span><span class="tv">Sleep, mood, energy</span></button></div>
+      ${habitTile()}
+      <button class="tile t-y" data-tab="goals"><span class="tt">Goals</span><span class="tv">${goalLine()}</span></button>
+      ${trayTile()}
+      <button class="tile t-g" data-tab="groceries"><span class="tt">Groceries</span><span class="tv">${gro ? `${gro} to get` : "List is empty"}</span></button></div>
       <details class="morebox" data-routine="more" ${state.openRoutines.has("more") ? "open" : ""}><summary>More</summary><div class="homelist">${more}</div></details>`;
+  }
+
+  // ---------- GOALS ----------
+  // Totals that only go up. Nothing here is daily, so nothing here can be missed.
+  // Movement and walks also count days already checked off as habits, on the PC or before the split.
+  const didMove = d => !!d.moved || !!d.habits["am-workout"] || !!d.habits["pm-workout"];
+  const didWalk = d => !!d.walked || !!d.habits.steps;
+  const spanishDays = () => Object.values(state.days).filter(d => d.spanish).length;
+  const moveWeek = () => weekOf(todayKey()).filter(k => didMove(day(k))).length;
+  const goalLine = () => `${spanishDays()} of ${SPANISH_DAYS} Spanish days`;
+  function renderGoals() {
+    const k = todayKey(), d = day(k), es = spanishDays(), mv = moveWeek(), want = state.config.moveGoal || 3, book = state.config.book, month = Object.keys(state.days).filter(x => x.slice(0, 7) === k.slice(0, 7) && didWalk(state.days[x])).length, plan = planOf("moves", k), sv = PLAN().save, debts = PLAN().debts.filter(x => x.left > 0);
+    const bar = p => `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(p * 100))}%"></i></div>`;
+    const mark = (f, on, yes, no) => `<button class="btn ${on ? "ghost" : ""}" data-goal-day="${f}" aria-pressed="${on}">${on ? yes : no}</button>`;
+    $("#tab-goals").innerHTML = `
+      <section class="card goal"><div class="gline"><h2>Spanish</h2><span class="num">${es} of ${SPANISH_DAYS} days</span></div>${bar(es / SPANISH_DAYS)}
+        <div>Any one counts: ${SPANISH.join(", ")}.</div><a class="applink" href="https://apps.apple.com/app/id6494988466" target="_blank" rel="noopener">Open Palteca ↗</a>${mark("spanish", !!d.spanish, "Done today ✓", "I did some")}</section>
+      <section class="card goal"><div class="gline"><h2>Movement</h2><span class="num">${mv} this week</span></div>${bar(mv / want)}
+        <div>${plan ? `Planned today: ${esc(plan)}` : mv >= want ? "That's your week. Anything more is extra." : "Any day works, and short ones count."}</div>
+        ${fitApps().length ? `<div class="applinks">${fitApps().map(a => `<a class="applink" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name || "Workout app")} ↗</a>`).join("")}</div>` : ""}
+        ${mark("moved", didMove(d), "Moved today ✓", "I moved")}
+        <label class="pline" style="grid-template-columns:1fr 84px"><span>Times a week that feels doable</span><input class="field num" type="number" inputmode="numeric" min="1" max="7" data-move-goal="1" value="${want}"></label></section>
+      <section class="card goal"><div class="gline"><h2>Reading</h2>${book ? `<span class="num">${book.read} of ${book.total} pages</span>` : ""}</div>
+        ${book ? `${bar(book.read / book.total)}<div>${book.read >= book.total ? `You finished ${esc(book.name)}!` : esc(book.name)}</div>${book.read >= book.total ? "" : `<form class="addrow" id="pagesForm"><input class="field num" id="pg-n" type="number" inputmode="numeric" min="1" required placeholder="Page you're on" aria-label="Page you're on"><button class="btn" type="submit">Update</button></form>`}<div><button class="linkbtn" data-new-book="1">${state.confirm === "book" ? "Tap again to start a new book" : "New book"}</button></div>`
+          : `<form class="addrow" id="bookForm"><input class="field" id="bk-name" required maxlength="60" placeholder="What are you reading?" aria-label="Book title"><input class="field num" id="bk-total" type="number" inputmode="numeric" min="1" required placeholder="Pages in it" aria-label="Pages in it"><button class="btn" type="submit">Start</button></form>`}</section>
+      <section class="card goal"><div class="gline"><h2>Walks</h2><span class="num">${month} in ${fmt(k, { month: "long" })}</span></div><div>A good walk counts, whatever the step count says.</div>${mark("walked", didWalk(d), "Walked today ✓", "I got a walk in")}</section>
+      <section class="card goal"><h2>Savings and debt</h2>${sv?.target ? `<div class="gline"><b>Savings</b><span class="num">${usd(sv.saved)} of ${usd(sv.target)}</span></div>${bar(sv.saved / sv.target)}` : ""}${debts.map(x => `<div class="gline"><b>${esc(x.name)}</b><span class="num">${usd(x.left)} left</span></div>${bar((x.start - x.left) / x.start)}`).join("")}
+        ${sv?.target || debts.length ? "" : `<div>Add a savings goal or a debt and watch it move.</div>`}<div><button class="linkbtn" data-tab="money">${sv?.target || debts.length ? "Open Money" : "Set it up in Money"}</button></div></section>`;
+  }
+
+  // One-time setup for 2027. It waits for sync, so it builds on the PC's latest setup and never overwrites it with an old copy.
+  function setup2027() {
+    const c = state.config; if (c.setup27) return;
+    ["am-workout", "pm-workout", "steps", "read", "leo", "pm-leo"].forEach(id => { const h = c.habits.find(x => x.id === id); if (h) h.parked = true; });
+    if (!c.habits.some(h => /\b(tea|collagen)\b/i.test(h.name))) c.habits.unshift({ id: "am-tea", name: "Tea, fiber and collagen", slot: "am" });
+    if (!c.aligner || c.aligner.last < DEFAULT_ALIGNER.last) c.aligner = { ...DEFAULT_ALIGNER };
+    c.setup27 = true; saveConfig(); rerender();
   }
 
   // ---------- WEEK PLAN ----------
@@ -1555,7 +1603,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     $("#tab-plan").innerHTML = `<div class="card"><div class="card-head"><h2>${md(days[0])} to ${md(days[6])}</h2><button class="btn ghost noprint" data-print="1">Print</button></div>
       <div class="dfoot noprint"><button class="linkbtn" data-plan-week="-7">Last week</button>${days.includes(todayKey()) ? "" : `<button class="linkbtn" data-plan-week="0">This week</button>`}<button class="linkbtn" data-plan-week="7">Next week</button></div>
       <div>${days.map(k => `<div class="pday ${k === todayKey() ? "today" : ""}"><div class="dn">${+k.slice(8)}<small>${fmt(k, { weekday: "short" })}</small></div><div class="stuff">
-        ${apptsOn(k).map(a => `<div class="ev">${[niceTime(a.time), esc(a.title)].filter(Boolean).join(" ")}</div>`).join("")}${billsOn(k).map(b => `<div>${esc(b.name)} ${b.done ? "paid" : "due"}, ${usd(b.amount)}</div>`).join("")}
+        ${apptsOn(k).map(a => `<div class="ev">${[niceTime(a.time), esc(a.title)].filter(Boolean).join(" ")}</div>`).join("")}${trayDay(k) ? `<div class="ev">New Invisalign trays</div>` : ""}${billsOn(k).map(b => `<div>${esc(b.name)} ${b.done ? "paid" : "due"}, ${usd(b.amount)}</div>`).join("")}
         ${line("moves", "Workout", k, "Rest is fine too")}${line("dinners", "Dinner", k, "Leftovers count")}</div></div>`).join("")}</div>
       <datalist id="dinnerIdeas">${used.map(x => `<option value="${esc(x)}">`).join("")}</datalist><div class="noprint"><button class="btn" data-tab="groceries">Grocery list</button></div></div>`;
   }
@@ -1637,15 +1685,17 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
 
   // ---------- sections ----------
   function showTab(t) {
-    const tabs = ["home", "today", "habits", "plan", "groceries", "trends", "week", "money", "appts", "notes", "path"];
+    const tabs = ["home", "today", "habits", "goals", "plan", "groceries", "trends", "week", "money", "appts", "notes", "path"];
     if (!tabs.includes(t)) t = "home";
     if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; }
     state.tab = t;
     tabs.forEach(x => { $("#tab-" + x).hidden = x !== t; });
     $("#backbar").hidden = t === "home"; $("#topbar").hidden = t !== "home"; $(".wrap").classList.toggle("home", t === "home");
+    const main = ["home", "habits", "goals", "money", "plan"]; $(".backbtn").hidden = main.includes(t);
+    $$(".tabbar button").forEach(b => b.dataset.tab === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     $("#sectionTitle").textContent = SECTIONS.find(s => s.id === t)?.name || "";
     renderDayNav();
-    ({ home: renderHome, today: renderToday, habits: renderHabits, plan: renderPlan, groceries: renderGroceries, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
+    ({ home: renderHome, today: renderToday, habits: renderHabits, goals: renderGoals, plan: renderPlan, groceries: renderGroceries, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
   }
 
   // ---------- OBSIDIAN ----------
@@ -1708,9 +1758,14 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     if (el.dataset.skip) return toggleSkip(el.dataset.skip);
     if (el.dataset.habit) { const id = el.dataset.habit, k = state.tab === "home" ? todayKey() : state.cur; setHabit(k, id, !day(k).habits[id], el); if (state.tab === "home") return renderHome(); state.pop = id; habitsRefresh(); state.pop = null; return; }
     if (el.dataset.routineOpen) { state.cur = todayKey(); state.openRoutines.add(el.dataset.routineOpen); return showTab("habits"); }
-    if (el.dataset.low) { const k = todayKey(), d = touchDay(k); d.low ? delete d.low : (d.low = true); commitDay(k); toast(d.low ? "Just the basics today." : "Full list is back."); return renderHome(); }
+    if (el.dataset.low) { const k = todayKey(), d = touchDay(k); d.low ? delete d.low : (d.low = true); commitDay(k); toast(d.low ? "Just the basics today." : "Full list is back."); state.openRoutines.delete("low"); return renderHabits(); }
     if (el.dataset.showLow) { state.openRoutines.add("low"); return renderHabits(); }
-    if (el.dataset.spanish) { const k = todayKey(), d = touchDay(k); d.spanish ? delete d.spanish : (d.spanish = true); commitDay(k); if (d.spanish) burst(el); return renderHome(); }
+    if (el.dataset.goalDay) {
+      const f = el.dataset.goalDay, k = todayKey(), d = touchDay(k), on = f === "spanish" ? !!d.spanish : f === "moved" ? didMove(d) : didWalk(d);
+      if (on) { delete d[f]; (f === "moved" ? ["am-workout", "pm-workout"] : f === "walked" ? ["steps"] : []).forEach(id => { if (d.habits[id]) d.habits[id] = false; }); } else { d[f] = true; burst(el); }
+      commitDay(k); return renderGoals();
+    }
+    if (el.dataset.newBook) { if (state.confirm !== "book") { state.confirm = "book"; return renderGoals(); } state.confirm = null; delete state.config.book; saveConfig(); return renderGoals(); }
     if (el.dataset.print) return window.print();
     if (el.dataset.planWeek) { const n = +el.dataset.planWeek; state.planWeek = n ? shift(state.planWeek || todayKey(), n) : null; return renderPlan(); }
     if (el.dataset.got) { const g = state.config.groceries.find(x => x.id === el.dataset.got); if (g) g.got = !g.got; saveConfig(); return renderGroceries(); }
@@ -1731,7 +1786,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
       saveConfig(); return habitsRefresh();
     }
     if (el.dataset.removeFit) { state.config.fitnessApps = fitApps().filter((_, i) => i !== +el.dataset.removeFit); saveConfig(); return habitsRefresh(); }
-    if (el.dataset.removeHabit) { state.config.habits = state.config.habits.filter(h => h.id !== el.dataset.removeHabit); saveConfig(); return habitsRefresh(); }
+    if (el.dataset.removeHabit || el.dataset.unpark) { const h = state.config.habits.find(x => x.id === (el.dataset.removeHabit || el.dataset.unpark)); if (h) el.dataset.unpark ? delete h.parked : (h.parked = true); saveConfig(); return habitsRefresh(); }
     if (el.dataset.bonus) { const d = touchDay(state.cur), id = el.dataset.bonus; d.bonus = d.bonus || {}; d.bonus[id] ? delete d.bonus[id] : (d.bonus[id] = true); commitDay(state.cur); return renderBonus(); }
     if (el.dataset.unlinkBonus) { state.config.bonus = bonusList().map(b => b.id === el.dataset.unlinkBonus ? { ...b, url: "" } : b); saveConfig(); return renderBonus(); }
     if (el.dataset.removeBonus) { state.config.bonus = bonusList().filter(b => b.id !== el.dataset.removeBonus); saveConfig(); return renderBonus(); }
@@ -1795,6 +1850,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     const el = e.target;
     if (el.id === "importFile") { if (el.files[0]) importBackup(el.files[0]); el.value = ""; return; }
     if (el.id === "pf-every") { $("#pf-day2box").hidden = el.value !== "twice"; return; }
+    if (el.dataset.moveGoal) { state.config.moveGoal = Math.min(7, Math.max(1, parseInt(el.value, 10) || 3)); saveConfig(); return renderGoals(); }
     if (el.dataset.plan) { const [what, k] = el.dataset.plan.split("|"); return setPlan(what, k, el.value.trim()); }
     if (el.dataset.coreFor) { const h = state.config.habits.find(x => x.id === el.dataset.coreFor); if (h) { h.core = el.checked; saveConfig(); } return; }
     if (el.dataset.prod) {
@@ -1844,6 +1900,8 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
       toast(state.billForm === "new" ? `${fields.name} added` : `${fields.name} saved`);
       state.billForm = null; return moneyChanged();
     }
+    if (f.id === "bookForm") { const name = $("#bk-name").value.trim(), total = parseInt($("#bk-total").value, 10); if (!name || !(total > 0)) return; state.config.book = { name, total, read: 0 }; saveConfig(); return renderGoals(); }
+    if (f.id === "pagesForm") { const b = state.config.book, n = parseInt($("#pg-n").value, 10); if (!b || !(n > 0)) return; b.read = Math.min(b.total, n); saveConfig(); burst(f.querySelector("button")); return renderGoals(); }
     if (f.id === "groceryForm") {
       const name = $("#gr-name").value.trim(), typed = $("#gr-store").value.trim(), c = state.config, key = name.toLowerCase(); if (!name) return;
       const store = typed || c.groceryStores?.[key] || ""; if (typed) (c.groceryStores ||= {})[key] = typed;
@@ -1929,9 +1987,12 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     // Starter items saved before they had links get their link once (an item with url "" was unlinked on purpose).
     const links = Object.fromEntries(DEFAULT_BONUS.map(b => [b.id, b.url]));
     bonusSeeded = !config.bonus || config.bonus.some(b => b.url === undefined && links[b.id]);
-    if (bonusSeeded) { config.bonus = config.bonus ? config.bonus.map(b => b.url === undefined && links[b.id] ? { ...b, url: links[b.id] } : b) : structuredClone(DEFAULT_BONUS); config.updated = Date.now(); }
+    if (bonusSeeded) { config.bonus = config.bonus ? config.bonus.map(b => b.url === undefined && links[b.id] ? { ...b, url: links[b.id] } : b) : structuredClone(DEFAULT_BONUS);
+      // A phone that was never set up mustn't look newer than the PC, or its defaults would replace your real habits.
+      if (config.updated) config.updated = Date.now(); else bonusSeeded = false;
+    }
     if (v < CONFIG_VERSION) config.v = CONFIG_VERSION;
-    if (v < CONFIG_VERSION || migrateFit || bonusSeeded) store.saveConfig(config);
+    store.saveConfig(config);
     state.config = config; state.days = days; state.money = money; state.appts = appts;
     setSaved(true);
     showTab(state.tab);
