@@ -374,6 +374,41 @@ label.btn { cursor: pointer; display: inline-block; }
 .tray form { flex-basis: 100%; }
 footer { font-size: .82rem; color: var(--muted); text-align: center; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Focus card, win sizes, treats, paycheck plan */
+.focus { --strong: var(--accent); background: var(--surface); border-radius: 26px; padding: 20px 18px; display: grid; gap: 14px; box-shadow: 0 0 0 2.5px var(--accent-soft), var(--shadow); margin-bottom: 14px; }
+.focus.won { box-shadow: 0 0 0 2.5px var(--good-soft), var(--shadow); }
+.focus .fname { font-size: 1.8rem; }
+.pointpill { border: 0; background: var(--good-soft); color: var(--good); border-radius: 99px; padding: 8px 14px; font-weight: 800; }
+.winline { color: var(--good); font-weight: 800; }
+.sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.sizebtn { border: 1.5px solid var(--line); background: var(--surface-2); border-radius: 16px; padding: 10px; min-height: 48px; display: grid; gap: 2px; align-content: start; text-align: left; }
+.sizebtn b { font-weight: 800; } .sizebtn small { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.sizebtn .pts { color: var(--good); font-weight: 800; }
+.sizebtn[aria-pressed="true"] { background: var(--good-soft); border-color: var(--good); }
+.sizebtn.lead { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sizebtn.lead small, .sizebtn.lead .pts { color: inherit; }
+.hsizes { padding: 8px 4px 4px; }
+.hsizes.incard { padding: 0 14px 14px; }
+.hsizes .sizebtn { background: var(--surface); }
+.hsizes .sizebtn[aria-pressed="true"] { background: var(--good-soft); }
+.focusrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+.focusrow .linkbtn { min-height: 40px; }
+.homebtn.treats { --tint: var(--good-soft); --strong: var(--good); }
+.morebox > summary { cursor: pointer; font-weight: 800; color: var(--muted); padding: 14px 6px; }
+.tinyedit { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.balance { font-family: var(--display); font-size: 3rem; line-height: 1; font-weight: 600; color: var(--good); }
+.treat { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.treat .tname { flex: 1; min-width: 0; font-weight: 700; display: grid; overflow-wrap: anywhere; }
+.treat .tname small { color: var(--muted); font-weight: 600; }
+.paybtn:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
+.planrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.planrow .pname { flex: 1; min-width: 130px; font-weight: 700; display: grid; overflow-wrap: anywhere; }
+.planrow .pname small { color: var(--muted); font-weight: 600; }
+.planrow.total { font-weight: 800; } .planrow.total .num { font-family: var(--display); font-size: 1.5rem; color: var(--good); }
+.planrow.total.short .num { color: var(--late); }
+.nextcheck > summary { cursor: pointer; display: flex; gap: 10px; justify-content: space-between; font-weight: 800; padding: 10px 0; border-top: 1px solid var(--line); }
+.goalbox { display: grid; gap: 8px; --strong: var(--good); }
 </style>
 </head>
 <body>
@@ -460,6 +495,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
 
   <!-- MONEY: rendered by renderMoney() -->
   <section id="tab-money" hidden style="display:grid;gap:16px"></section>
+
+  <!-- TREATS: rendered by renderTreats() -->
+  <section id="tab-treats" hidden style="display:grid;gap:16px"></section>
 
   <!-- APPOINTMENTS: rendered by renderAppts() -->
   <section id="tab-appts" hidden style="display:grid;gap:16px"></section>
@@ -669,13 +707,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     } catch { $("#backupNote").textContent = "That file isn't a Life OS backup."; }
   }
 
-  function streak(habitId) {
-    let k = todayKey(), n = 0;
-    if (!day(k).habits[habitId]) k = shift(k, -1); // today not done yet doesn't break the streak
-    // Skipped days are stepped over: they don't add to the streak, and they don't break it.
-    while (day(k).habits[habitId] || isSkipped(day(k), habitId)) { if (day(k).habits[habitId]) n++; k = shift(k, -1); }
-    return n;
-  }
+  // How often, not how many in a row: this number only ever dips slowly, and a missed day can't zero it.
+  const timesIn30 = id => lastN(30).filter(k => day(k).habits[id]).length;
   const isSkipped = (d, id) => !!d.skipped?.[id];
   const slotHabits = s => state.config.habits.filter(h => slotOf(h) === s);
   // Only parts of the day that have habits get a tab; Daytime disappears when it's empty.
@@ -687,7 +720,72 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   }
   const productsDone = (h, d) => d.products?.[h.id] || [];
   const slotDone = (s, k) => slotHabits(s).filter(h => day(k).habits[h.id]).length;
-  const slotDue = (s, k) => slotHabits(s).filter(h => !isSkipped(day(k), h.id)).length; // what still counts once skips are set aside
+  const slotDue = (s, k) => slotHabits(s).filter(h => counts(h, day(k))).length; // what still counts once skips are set aside
+
+  // ---------- WINS, SIZES AND POINTS ----------
+  // Every habit comes in three sizes and any size is a win. The size sits next to the check-in (day.sizes), so
+  // day.habits stays a plain yes/no that the PC version understands. No size saved means Normal.
+  const SIZES = [["tiny", "Tiny"], ["mid", "Normal"], ["big", "Big"]];
+  const PTS = { tiny: 10, mid: 15, big: 20 };
+  const CORE_PTS = 10, BONUS_PTS = 5, BACK_PTS = 20, MONEY_PTS = 10;
+  const POINTS_FROM = "2026-12-28"; // points start here; earlier check-ins stay as history
+  const SIZE_TEXT = {
+    "am-redlight": { tiny: "Stand on the plate, 2 min", mid: "10 min", big: "10 min plus a stretch" },
+    "pm-redlight": { tiny: "Stand on the plate, 2 min", mid: "10 min", big: "10 min plus a stretch" },
+    "am-workout": { tiny: "Move for one song", mid: "One short video", big: "A full class" },
+    "pm-workout": { tiny: "Stretch for one song", mid: "One short video", big: "A full class" },
+    leo: { tiny: "Leash on, step outside", mid: "Around the block", big: "A long walk" },
+    "pm-leo": { tiny: "Leash on, step outside", mid: "Around the block", big: "A long walk" },
+    "am-skin": { tiny: "Cleanser and SPF", mid: "The main steps", big: "Every product" },
+    "pm-skin": { tiny: "Cleanse and moisturize", mid: "The main steps", big: "Every product" },
+    steps: { tiny: "One extra lap", mid: "Over halfway", big: "The full 10k" },
+    read: { tiny: "One page", mid: "10 pages", big: "A whole chapter" }
+  };
+  const sizeText = h => ({ tiny: "Just 2 minutes of it", mid: "The usual", big: "Extra", ...SIZE_TEXT[h.id], ...(h.tiny ? { tiny: h.tiny } : {}) });
+  // Meds are taken or not taken, so they never get a smaller size, and they stay in view on low-energy days.
+  const isMeds = h => h.id === "pm-meds" || /\b(meds?|medications?|medicines?|pills?|prescriptions?)\b/i.test(h.name);
+  // The habits that make a day a win on their own. Leo by default; change it under Edit habits.
+  const isCore = h => h.core ?? /\bleo\b/i.test(h.name);
+  const coreHabits = () => state.config.habits.filter(isCore);
+  const wonDay = k => { const c = coreHabits(), h = day(k).habits; return c.length ? c.some(x => h[x.id]) : Object.values(h).some(Boolean); };
+  // On a low-energy day only the win habits count, plus anything you did anyway.
+  const counts = (h, d) => !isSkipped(d, h.id) && (!d.low || isCore(h) || !!d.habits[h.id]);
+  const activeDay = k => Object.values(day(k).habits).some(Boolean);
+  const comingBack = k => !activeDay(shift(k, -1)) && !activeDay(shift(k, -2)) && Object.keys(state.days).some(x => x < k && activeDay(x));
+  const winHint = () => { const c = coreHabits(); return !c.length ? "Any one thing makes today a win." : c.every(h => /\bleo\b/i.test(h.name)) ? "Getting Leo outside makes today a win, even for 2 minutes." : `${c[0].name} makes today a win.`; };
+
+  // Points are worked out from check-ins instead of stored as a total, so two synced devices can't disagree.
+  function pointsOn(k) {
+    if (k < POINTS_FROM) return 0;
+    const d = day(k), done = Object.keys(d.habits).filter(id => d.habits[id]);
+    let n = done.reduce((t, id) => t + (PTS[d.sizes?.[id]] || PTS.mid), 0) + Object.values(d.bonus || {}).filter(Boolean).length * BONUS_PTS;
+    if (done.length && wonDay(k)) n += CORE_PTS;
+    if (done.length && comingBack(k)) n += BACK_PTS;
+    return n;
+  }
+  const moneyPoints = () => MONEY_PTS * (allPayments().filter(p => p.on >= POINTS_FROM).length + Object.values(M().plan?.moved || {}).flatMap(m => Object.values(m)).filter(m => m.on >= POINTS_FROM).length);
+  const spent = () => Object.values(state.days).reduce((t, d) => t + (d.treats || []).reduce((a, x) => a + x.cost, 0), 0);
+  const balance = () => Math.max(0, Object.keys(state.days).reduce((t, k) => t + pointsOn(k), 0) + moneyPoints() - spent());
+
+  const CHEERS = ["That counts.", "Look at you go.", "Small is still real.", "Future you says thanks.", "Done is done.", "One more brick laid.", "That was the hard part."];
+  function setHabit(k, id, size, el) {
+    const d = touchDay(k), before = pointsOn(k), won = wonDay(k), back = comingBack(k) && !activeDay(k);
+    d.habits[id] = !!size;
+    d.sizes = d.sizes || {};
+    if (size && size !== "mid") d.sizes[id] = size; else delete d.sizes[id];
+    if (d.skipped) delete d.skipped[id];
+    commitDay(k);
+    if (!size) return;
+    const gain = pointsOn(k) - before, now = k === todayKey();
+    burst(el);
+    const msg = !won && wonDay(k) && now ? "Today is officially a win ✿" : back ? "Welcome back ✿" : CHEERS[Math.floor(Math.random() * CHEERS.length)];
+    toast(gain > 0 ? `+${gain} points · ${msg}` : msg);
+  }
+  const sizeButtons = (h, k, lead) => {
+    if (isMeds(h)) return `<div class="sizes"><button class="sizebtn ${lead ? "lead" : ""}" data-size="${esc(h.id)}|mid|${k}"><b>Took them</b><span class="pts num">+${PTS.mid}</span></button></div>`;
+    const t = sizeText(h), d = day(k), on = d.habits[h.id] ? d.sizes?.[h.id] || "mid" : null;
+    return `<div class="sizes">${SIZES.map(([s, l]) => `<button class="sizebtn ${lead && s === "tiny" ? "lead" : ""}" data-size="${esc(h.id)}|${s}|${k}" aria-pressed="${on === s}"><b>${l}</b><small>${esc(t[s])}</small><span class="pts num">+${PTS[s]}</span></button>`).join("")}</div>`;
+  };
 
   // ---------- TODAY ----------
   function renderDayNav() {
@@ -700,17 +798,19 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   }
 
   function habitRow(h, d, next) {
-    const on = !!d.habits[h.id], skip = isSkipped(d, h.id), s = streak(h.id), v = variantOf(h, state.cur);
+    const on = !!d.habits[h.id], skip = isSkipped(d, h.id), s = timesIn30(h.id), v = variantOf(h, state.cur);
     const extra = h.id === "steps" && isNum(d.steps) ? `<small class="num">${d.steps.toLocaleString()} of ${STEP_GOAL.toLocaleString()}</small>` : v ? `<small>${esc(v.label)}</small>` : "";
     const cls = ["hrow", next ? "next" : "", skip ? "skipped" : "", on && state.pop === h.id ? "pop" : ""].filter(Boolean).join(" ");
-    const tag = skip ? `<span class="skiptag">Skipped</span>` : s > 1 ? `<span class="streak">${s} day streak</span>` : "";
+    const tag = skip ? `<span class="skiptag">Skipped</span>` : s > 1 ? `<span class="streak">${s}× in 30 days</span>` : "";
     const row = `<button class="${cls}" data-habit="${esc(h.id)}" aria-pressed="${on}"><span class="check">${on ? "✓" : skip ? "–" : ""}</span><span class="hname">${next ? `<span class="upnext">Up next</span>` : ""}${esc(h.name)}${extra}</span>${tag}</button>`;
     // Done habits have nothing to skip; a skipped one gets Undo.
     const skipBtn = on ? "" : `<button class="skipbtn" data-skip="${esc(h.id)}" aria-label="${skip ? "Undo skip for" : "Skip"} ${esc(h.name)} today">${skip ? "Undo" : "Skip"}</button>`;
     const swipeTo = on ? "" : ` data-swipe="${skip ? "Undo" : "Skip"}"`;
-    if (!hasRoutine(h)) return `<div class="hline"${swipeTo}>${row}${skipBtn}</div>`;
+    // The habit that's up next, and any you've done, can be set to Tiny, Normal or Big.
+    const sizes = (next || on) && !skip && !isMeds(h) ? `<div class="hsizes">${sizeButtons(h, state.cur, false)}</div>` : "";
+    if (!hasRoutine(h)) return `<div><div class="hline"${swipeTo}>${row}${skipBtn}</div>${sizes}</div>`;
     const open = state.openRoutines.has(h.id), steps = stepsOf(h, state.cur), done = productsDone(h, d).filter(p => steps.includes(p)).length;
-    return `<div class="hcard"><div class="hline"${swipeTo}>${row}${skipBtn}<button class="chev" data-expand="${esc(h.id)}" aria-expanded="${open}" aria-label="${open ? "Hide" : "Show"} products"><span class="num">${done}/${steps.length}</span> ${open ? "▴" : "▾"}</button></div>${open ? productList(h, d) : ""}</div>`;
+    return `<div class="hcard"><div class="hline"${swipeTo}>${row}${skipBtn}<button class="chev" data-expand="${esc(h.id)}" aria-expanded="${open}" aria-label="${open ? "Hide" : "Show"} products"><span class="num">${done}/${steps.length}</span> ${open ? "▴" : "▾"}</button></div>${sizes ? sizes.replace("hsizes", "hsizes incard") : ""}${open ? productList(h, d) : ""}</div>`;
   }
 
   // The day's products as a checklist; ticking the last one checks off the habit.
@@ -748,20 +848,20 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   function dayTotals(k) {
     const slots = activeSlots(), done = slots.reduce((n, [s]) => n + slotDone(s, k), 0), due = slots.reduce((n, [s]) => n + slotDue(s, k), 0);
     const pct = due ? Math.round(done / due * 100) : slots.length ? 100 : 0;
-    const msg = !slots.length ? "No habits yet. Add some on Habits with Edit." : !due ? "All skipped today. Rest counts too ✿" : done === due ? "Every routine done. Go you ✿" : `${due - done} to go`;
+    const msg = !slots.length ? "No habits yet. Add some on Habits with Edit." : !due ? "Nothing needed today. Rest counts too ✿" : done === due ? "Every routine done. Go you ✿" : wonDay(k) ? "This day is already a win ✿ Anything else is extra." : winHint();
     return { slots, done, due, pct, msg };
   }
   function renderPanel() {
     const k = state.cur, d = day(k), now = k === todayKey() ? slotNow() : null, { slots, done, due, pct, msg } = dayTotals(k);
     const row = ([s, label]) => {
-      const n = slotDue(s, k), c = slotDone(s, k), p = n ? Math.round(c / n * 100) : 100, next = slotHabits(s).find(h => !d.habits[h.id] && !isSkipped(d, h.id));
+      const n = slotDue(s, k), c = slotDone(s, k), p = n ? Math.round(c / n * 100) : 100, next = slotHabits(s).find(h => !d.habits[h.id] && (counts(h, d) || (isMeds(h) && !isSkipped(d, h.id))));
       return `<button class="tslot ${s}" data-tab="habits"><span class="ticon">${ICONS[s]}</span>
-        <span class="ttext"><b>${label}${s === now ? ` <span class="nowtag">Now</span>` : ""}</b><small>${next ? `Next: ${esc(next.name)}` : n ? "All done ✓" : "All skipped"}</small><span class="meter" aria-hidden="true"><i style="width:${p}%"></i></span></span>
-        <span class="tcount num">${c}/${n}</span></button>`;
+        <span class="ttext"><b>${label}${s === now ? ` <span class="nowtag">Now</span>` : ""}</b><small>${next ? `Next: ${esc(next.name)}` : n ? "All done ✓" : "Nothing needed"}</small><span class="meter" aria-hidden="true"><i style="width:${p}%"></i></span></span>
+        <span class="tcount num">${c} done</span></button>`;
     };
     const logs = ["am", "pm"].map(s => { const b = logBlock(s); return b && `<section class="panel ${s}">${b}</section>`; }).join("");
     $("#panel").innerHTML = `<section class="card tsum">
-        <div class="card-head"><h2>Routines</h2><span class="pct num">${done}<small> of ${due}</small></span></div>
+        <div class="card-head"><h2>Routines</h2><span class="pct num">${done}<small> ${done === 1 ? "win" : "wins"}</small></span></div>
         <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
         <div class="note">${msg}</div>
         ${slots.length ? `<div class="tslots">${slots.map(row).join("")}</div>` : ""}
@@ -773,7 +873,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   function editorBlock(s, list, fit) {
     return `<div class="editor">
       <h3>${SLOT_LABEL[s]} habits</h3>
-      ${list.map(h => `<div class="edit-row"><span>${esc(h.name)}</span><button class="linkbtn danger" data-remove-habit="${esc(h.id)}">Remove</button></div>`).join("")}
+      ${list.map(h => `<div class="tinyedit"><div class="edit-row"><b>${esc(h.name)}</b><button class="linkbtn danger" data-remove-habit="${esc(h.id)}">Remove</button></div>
+        ${isMeds(h) ? "" : `<div class="metric"><label for="tiny-${esc(h.id)}">Tiny version, 2 minutes or less</label><input class="field" id="tiny-${esc(h.id)}" data-tiny-for="${esc(h.id)}" maxlength="50" value="${esc(sizeText(h).tiny)}"></div>`}
+        <label class="checkrow"><input type="checkbox" data-core-for="${esc(h.id)}" ${isCore(h) ? "checked" : ""}> Makes the day a win by itself</label></div>`).join("")}
       <form class="addrow" data-add-habit="${s}"><input class="field" id="newHabit-${s}" placeholder="Add a ${SLOT_LABEL[s].toLowerCase()} habit" maxlength="40"><button class="btn" type="submit">Add</button></form>
       ${list.some(h => h.fitness) ? `<h3>Workout apps</h3>
       ${fit.map((a, i) => `<div class="edit-row"><span>${esc(a.name || a.url)}</span><button class="linkbtn danger" data-remove-fit="${i}">Remove</button></div>`).join("")}
@@ -811,19 +913,21 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const k = state.cur, d = day(k), now = k === todayKey() ? slotNow() : null, fit = fitApps(), { done, due, pct, msg } = dayTotals(k);
     const slots = state.editing ? SLOTS : activeSlots(); // while editing, empty parts of the day show so you can add to them
     const block = ([s, label]) => {
-      const list = slotHabits(s), n = slotDue(s, k), c = slotDone(s, k), all = list.length && c === n, open = !all || state.editing || state.openRoutines.has("slot:" + s);
-      const p = n ? Math.round(c / n * 100) : 100, nextId = (s === now || !now) && list.find(h => !d.habits[h.id] && !isSkipped(d, h.id))?.id;
+      const list = slotHabits(s), n = slotDue(s, k), c = slotDone(s, k), all = list.length && c === n && !list.some(h => isMeds(h) && !d.habits[h.id] && !isSkipped(d, h.id)), open = !all || state.editing || state.openRoutines.has("slot:" + s);
+      const p = n ? Math.round(c / n * 100) : 100, nextId = (s === now || !now) && list.find(h => !d.habits[h.id] && counts(h, d))?.id;
+      // Low-energy day: just the win habits, meds, and whatever's done. The rest is one tap away.
+      const shown = d.low && !all && !state.editing && !state.openRoutines.has("low") ? list.filter(h => counts(h, d) || isMeds(h)) : list, tucked = list.length - shown.length;
       return `<section class="panel ${s} ${all ? "alldone" : ""}">
         <span class="deco">${ICONS[s]}</span>
-        <div class="panel-head"><div><h2>${label}${s === now ? ` <span class="nowtag">Now</span>` : ""}</h2><div class="sub num">${!list.length ? "Nothing here yet" : all ? (n ? "All done ✓" : "All skipped") : `${c} of ${n} done`}</div>${all && !state.editing ? `<button class="linkbtn" data-slot-fold="${s}" aria-expanded="${open}">${open ? "Hide" : "Show habits"}</button>` : ""}</div><div class="pct num">${p}<small>%</small></div></div>
+        <div class="panel-head"><div><h2>${label}${s === now ? ` <span class="nowtag">Now</span>` : ""}</h2><div class="sub num">${!list.length ? "Nothing here yet" : all ? (n ? "All done ✓" : "Nothing needed") : c ? `${c} done` : "Pick any one, any size"}</div>${all && !state.editing ? `<button class="linkbtn" data-slot-fold="${s}" aria-expanded="${open}">${open ? "Hide" : "Show habits"}</button>` : ""}</div><div class="pct num">${c}</div></div>
         <div class="meter" aria-hidden="true"><i style="width:${p}%"></i></div>
-        ${open ? `<div class="hlist">${list.map(h => habitRow(h, d, h.id === nextId)).join("")}</div>` : ""}
+        ${open ? `<div class="hlist">${shown.map(h => habitRow(h, d, h.id === nextId)).join("")}</div>${tucked ? `<button class="linkbtn" data-show-low="1">Show ${tucked} more, all optional today</button>` : ""}` : ""}
         ${open && fit.length && list.some(h => h.fitness) ? `<div class="applinks"><span>Today's workout:</span>${fit.map(a => `<a class="applink" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name || "Workout app")} ↗</a>`).join("")}</div>` : ""}
         ${state.editing ? editorBlock(s, list, fit) : ""}
       </section>`;
     };
     $("#tab-habits").innerHTML = `<div class="card hsum">
-        <div class="card-head"><h2>Routines</h2><span class="pct num">${done}<small> of ${due}</small></span></div>
+        <div class="card-head"><h2>Routines</h2><span class="pct num">${done}<small> ${done === 1 ? "win" : "wins"}</small></span></div>
         <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
         <div class="card-head"><div class="note">${msg}</div><button class="linkbtn" id="editBtn">${state.editing ? "Done editing" : "Edit habits"}</button></div>
       </div>${slots.map(block).join("")}`;
@@ -841,7 +945,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   };
   const metricVal = (k, m) => {
     const d = state.days[k]; if (!d) return null;
-    if (m === "habits") { const due = state.config.habits.filter(h => !isSkipped(d, h.id)); return due.length && d.updated ? Math.round(due.filter(h => d.habits[h.id]).length / due.length * 100) : null; }
+    if (m === "habits") { const due = state.config.habits.filter(h => counts(h, d)); return due.length && d.updated ? Math.round(due.filter(h => d.habits[h.id]).length / due.length * 100) : null; }
     return isNum(d[m]) ? d[m] : null;
   };
 
@@ -873,14 +977,14 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       </svg>`;
     }
     const hk = lastN(28), t = todayKey(), hs = state.config.habits;
-    $("#heatBox").innerHTML = hs.length ? `<table class="heat"><tbody>${hs.map(h => `<tr class="${slotOf(h)}"><th>${esc(hname(h))} <span class="pill ${slotOf(h)}">${streak(h.id)}d</span></th>${hk.map(k => `<td class="${day(k).habits[h.id] ? "on" : isSkipped(day(k), h.id) ? "skip" : ""} ${k === t ? "today" : ""}" title="${esc(hname(h))} · ${fmt(k, { month: "short", day: "numeric" })}"></td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="empty">Add habits on the Today tab to fill this grid.</p>`;
+    $("#heatBox").innerHTML = hs.length ? `<table class="heat"><tbody>${hs.map(h => `<tr class="${slotOf(h)}"><th>${esc(hname(h))} <span class="pill ${slotOf(h)}">${timesIn30(h.id)}d</span></th>${hk.map(k => `<td class="${day(k).habits[h.id] ? "on" : isSkipped(day(k), h.id) ? "skip" : ""} ${k === t ? "today" : ""}" title="${esc(hname(h))} · ${fmt(k, { month: "short", day: "numeric" })}"></td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="empty">Add habits on the Today tab to fill this grid.</p>`;
   }
 
   // ---------- WEEK ----------
   function weekData() {
     const keys = lastN(7), hs = state.config.habits;
     const logged = keys.filter(k => state.days[k]?.updated);
-    const due = keys.reduce((s, k) => s + hs.filter(h => !isSkipped(day(k), h.id)).length, 0); // skipped habits leave the denominator
+    const due = keys.reduce((s, k) => s + hs.filter(h => counts(h, day(k))).length, 0); // skipped habits leave the denominator
     const habitPct = due && logged.length ? Math.round(logged.reduce((s, k) => s + hs.filter(h => day(k).habits[h.id]).length, 0) / due * 100) : null;
     const nums = f => keys.map(k => day(k)[f]).filter(isNum);
     return { keys, logged, habitPct, steps: avg(nums("steps")), sleep: avg(nums("sleep")), mood: avg(nums("mood")), energy: avg(nums("energy")), workout: nums("workout").reduce((s, x) => s + x, 0) };
@@ -889,7 +993,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const w = weekData(), f1 = v => v === null ? "–" : v.toFixed(1);
     $("#weekRange").textContent = `${fmt(w.keys[0], { month: "short", day: "numeric" })} – ${fmt(w.keys[6], { month: "short", day: "numeric" })}`;
     $("#weekStats").innerHTML = [
-      [`${w.logged.length}/7`, "Days checked in"],
+      [w.keys.filter(wonDay).length, "Winning days"],
       [w.habitPct === null ? "–" : w.habitPct + "%", "Habits done"],
       [w.steps === null ? "–" : Math.round(w.steps).toLocaleString(), "Avg steps"],
       [f1(w.sleep), "Avg hours slept"],
@@ -899,7 +1003,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
     $("#weekRows").innerHTML = w.keys.slice().reverse().map(k => {
       const d = state.days[k], label = fmt(k, { weekday: "short", day: "numeric" });
-      if (!d?.updated) return `<div class="weekrow"><div class="d">${label}</div><div class="empty">No check-in</div></div>`;
+      if (!d?.updated) return `<div class="weekrow"><div class="d">${label}</div><div class="empty">Quiet day</div></div>`;
       return `<div class="weekrow"><div class="d">${label}</div><div>
         ${SLOTS.map(([s, l]) => slotHabits(s).length ? `<span class="pill ${s} num">${l} ${slotDone(s, k)}/${slotDue(s, k)}</span>` : "").join("")}
         ${isNum(d.mood) ? `<span class="pill num">mood ${d.mood}</span>` : ""}${isNum(d.sleep) ? `<span class="pill num">${d.sleep}h sleep</span>` : ""}</div></div>`;
@@ -966,7 +1070,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         <span class="bmeta"><span class="due ${cls}">${label}</span>${whoTag(b.who)}${b.every === "year" ? "<span>yearly</span>" : ""}${b.url ? `<a class="applink" href="${esc(b.url)}" target="_blank" rel="noopener">Pay site ↗</a>` : ""}</span></div>
       <span class="bamt num">${usd(b.amount)}</span>
       <div class="tools">${state.payAsk === b.id // Paid first asks whether you paid it or are skipping this one
-        ? `<button class="paybtn" data-pay="${esc(b.id)}">${b.autopay ? "It went through" : "I paid it"}</button><button class="linkbtn" data-skip="${esc(b.id)}">${b.every === "year" ? "Not this year" : "Not this month"}</button><button class="linkbtn" data-pay-cancel="1">Cancel</button>`
+        ? `<button class="paybtn" data-pay="${esc(b.id)}">${b.autopay ? "It went through" : "I paid it"}</button><button class="linkbtn" data-skip-bill="${esc(b.id)}">${b.every === "year" ? "Not this year" : "Not this month"}</button><button class="linkbtn" data-pay-cancel="1">Cancel</button>`
         : `<button class="paybtn" data-pay-ask="${esc(b.id)}">${b.autopay ? "It went through" : "Paid"}</button>${compact ? "" : `<button class="linkbtn" data-edit-bill="${esc(b.id)}" aria-label="Edit ${esc(b.name)}">Edit</button>`}`}</div>
     </div>`;
   }
@@ -1010,6 +1114,150 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       <path d="${body}" fill="none" stroke="var(--good)" stroke-width="2.5"/><rect x="14" y="10" width="56" height="12" rx="4" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/></svg>`;
   };
 
+  // ---------- PAYCHECK PLAN ----------
+  // Which check pays which bill. It lives inside the money item (money.plan), so it syncs like bills do.
+  const PLAN = () => (M().plan ||= { checks: [], save: null, debts: [], moved: {}, actual: {} });
+  const EVERY = [["2week", "Every 2 weeks"], ["week", "Every week"], ["twice", "Twice a month"], ["month", "Once a month"]];
+  const cents = n => Math.round(n * 100) / 100;
+  function paydays(c, from, to) {
+    const out = new Set();
+    if (c.every === "week" || c.every === "2week") {
+      const n = c.every === "week" ? 7 : 14, gap = Math.round((fromKey(from) - fromKey(c.next)) / 864e5);
+      for (let k = shift(c.next, Math.ceil(gap / n) * n); k <= to; k = shift(k, n)) out.add(k);
+    } else {
+      const f = fromKey(from);
+      for (let i = 0; i < 10; i++) for (const d of [+c.next.slice(8), ...(c.every === "twice" ? [c.day2] : [])]) {
+        const y = f.getFullYear(), m = f.getMonth() + i, k = keyOf(new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate())));
+        if (k >= from && k <= to) out.add(k);
+      }
+    }
+    return [...out];
+  }
+  // The check you're living on now, then the ones after it. Each bill goes to the last check that lands before it's due.
+  // If that one is too tight, the bill moves to an earlier check with room, so a heavy week gets spread out ahead of time.
+  function paycheckPlan() {
+    const p = PLAN(), t = todayKey(); if (!p.checks.length) return null;
+    const by = {};
+    p.checks.forEach(c => paydays(c, shift(t, -35), shift(t, 220)).forEach(k => {
+      const g = by[k] ||= { date: k, amt: 0, living: 0, save: 0, debt: 0, bills: [], paid: [], holds: [], held: 0, used: 0 };
+      g.amt += c.amount; g.living += c.living || 0; g.save += c.save || 0; g.debt += c.debt || 0;
+    }));
+    const all = Object.values(by).sort((a, z) => a.date < z.date ? -1 : 1), at = all.findLastIndex(g => g.date <= t), list = all.slice(Math.max(0, at), Math.max(0, at) + 6);
+    const cur = list[0], end = all[Math.max(0, at) + 6]?.date || shift(t, 220), mine = who => !p.who || p.who.includes(who);
+    list.forEach(g => { if (isNum(p.actual?.[g.date])) g.amt = p.actual[g.date]; });
+    // Money set aside from an earlier check for a later one: it left the first and is waiting for the second.
+    Object.entries(p.moved || {}).forEach(([from, mv]) => Object.entries(mv).forEach(([kind, x]) => {
+      if (!x.for) return;
+      const a = list.find(g => g.date === from), z = list.find(g => g.date === x.for);
+      if (a) { a.holds.push({ kind, for: x.for, amt: x.amt, done: true }); a.used = cents(a.used + x.amt); }
+      if (z) z.held = cents(z.held + x.amt);
+    }));
+    const add = (g, row, to = g.bills) => { to.push(row); g.used = cents(g.used + row.amt); };
+    allPayments().filter(x => x.on >= cur.date && x.on <= t && mine(x.who)).forEach(x => add(cur, { name: x.name, amt: x.amt }, cur.paid));
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth(), todo = [];
+    M().bills.filter(b => mine(b.who)).forEach(b => {
+      const first = billNow(b), occ = b.every === "year" ? [y - 1, y, y + 1].map(yy => occurrence(b, yy, 0)) : Array.from({ length: 13 }, (_, i) => occurrence(b, y, m - 3 + i));
+      occ.filter(o => o.due >= (b.since || "") && o.due < end && !M().paid[b.id]?.[o.cycle] && !skips(b.id)[o.cycle]).forEach(o => {
+        const row = { id: b.id, name: b.name, amt: b.amount, due: o.due, autopay: b.autopay, first: o.cycle === first.cycle };
+        if (b.autopay && o.due < t) { if (o.due >= cur.date) add(cur, row, cur.paid); } // already came out of this check
+        else todo.push(row);
+      });
+    });
+    const room = (g, goals) => cents(g.amt + g.held - g.used - g.living - (goals ? g.save + g.debt : 0));
+    todo.sort((a, z) => a.due < z.due ? 1 : -1).forEach(row => {
+      const can = list.filter((g, i) => !i || g.date < row.due);
+      // Money already set aside is spoken for, so it doesn't make a check look roomier for other bills.
+      const fits = goals => can.findLast(g => room(g, goals) - g.held >= row.amt);
+      add(fits(true) || fits(false) || can.at(-1), row);
+    });
+    // A check that still can't cover its bills (rent bigger than one check, say) gets help from the ones before it,
+    // using their fun money first and their savings and debt money only if that isn't enough.
+    for (let i = 1; i < list.length; i++) for (const goals of [true, false]) for (let j = i - 1; j >= 0; j--) {
+      const amt = cents(Math.min(-room(list[i], false), room(list[j], goals))); if (amt <= 0) continue;
+      const kind = "hold:" + list[i].date, open = list[j].holds.find(h => h.kind === kind && !h.done);
+      if (open) open.amt = cents(open.amt + amt); else list[j].holds.push({ kind, for: list[i].date, amt });
+      list[j].used = cents(list[j].used + amt); list[i].held = cents(list[i].held + amt);
+    }
+    const debt = p.debts.filter(d => d.left > 0).sort((a, z) => a.left - z.left)[0], need = p.save?.target ? Math.max(0, p.save.target - p.save.saved) : Infinity;
+    list.forEach(g => {
+      const mv = p.moved?.[g.date] || {}, fit = (want, left) => cents(Math.max(0, Math.min(want, left)));
+      g.bills.sort((a, z) => a.due < z.due ? -1 : 1);
+      let left = cents(g.amt + g.held - g.used - g.living - (mv.save?.amt || 0) - (mv.debt?.amt || 0));
+      g.toSave = mv.save?.amt ?? fit(Math.min(g.save, need), left); if (!mv.save) left = cents(left - g.toSave);
+      g.toDebt = mv.debt?.amt ?? (debt ? fit(Math.min(g.debt, debt.left), left) : 0); if (!mv.debt) left = cents(left - g.toDebt);
+      g.free = left; g.moved = mv; g.debtRow = mv.debt ? p.debts.find(d => d.id === mv.debt.id) : debt;
+    });
+    return { list: list.slice(0, 4), started: cur.date <= t };
+  }
+  function payForm() {
+    const id = state.payForm, c = id === "new" ? { every: "2week" } : PLAN().checks.find(x => x.id === id); if (!c) return "";
+    const p = PLAN(), num = (f, label, ph, req) => `<div class="metric"><label for="pf-${f}">${label}</label><input class="field num" id="pf-${f}" type="number" inputmode="decimal" min="0" step="0.01" ${req ? "required" : ""} placeholder="${ph}" value="${c[f] ?? ""}"></div>`;
+    return `<form class="editor" id="payForm"><h3>${id === "new" ? "Add a paycheck" : "Edit paycheck"}</h3>
+      <div class="form-grid">${num("amount", "Take-home amount ($)", "What lands in your account", true)}
+        <div class="metric"><label for="pf-every">How often</label><select class="field" id="pf-every">${EVERY.map(([v, l]) => `<option value="${v}" ${c.every === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="metric"><label for="pf-next">Next payday</label><input class="field" id="pf-next" type="date" required value="${esc(c.next || "")}"></div>
+        <div class="metric" id="pf-day2box" ${c.every === "twice" ? "" : "hidden"}><label for="pf-day2">The other payday (day of month)</label><input class="field num" id="pf-day2" type="number" inputmode="numeric" min="1" max="31" value="${c.day2 || 15}"></div></div>
+      <h3>Set aside from each one</h3>
+      <div class="form-grid">${num("living", "Groceries, gas, daily life ($)", "A guess is fine")}${num("save", "Savings ($)", "Even 10 counts")}${num("debt", "Extra toward debt ($)", "Optional")}</div>
+      ${M().people.length > 1 ? `<h3>Whose bills does your pay cover?</h3>${M().people.map(x => `<label class="checkrow"><input type="checkbox" data-pf-who="${esc(x.id)}" ${!p.who || p.who.includes(x.id) ? "checked" : ""}> ${esc(x.name)}</label>`).join("")}` : ""}
+      <div class="addrow"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-pay-form="">Cancel</button>${id !== "new" ? `<button class="linkbtn danger" type="button" data-pay-del="${esc(id)}">${state.confirm === "check:" + id ? "Tap again to delete" : "Delete paycheck"}</button>` : ""}</div></form>`;
+  }
+  function planCard() {
+    const plan = paycheckPlan(), p = PLAN(), md = k => fmt(k, { weekday: "short", month: "short", day: "numeric" });
+    const row = (name, sub, amt, btn = "") => `<div class="planrow"><span class="pname">${name}${sub ? `<small>${sub}</small>` : ""}</span><span class="num">${usd(amt)}</span>${btn}</div>`;
+    const total = g => `<div class="planrow total ${g.free < 0 ? "short" : ""}"><span class="pname">${g.free < 0 ? "Short by" : "Left for fun"}</span><span class="num">${usd(Math.abs(g.free))}</span></div>`;
+    const bill = (b, act) => row(esc(b.name), `${b.due < todayKey() ? "Was due" : b.autopay ? "Autopay" : "Due"} ${md(b.due)}`, b.amt, act && b.first && !b.autopay ? `<button class="paybtn" data-pay="${esc(b.id)}">Paid</button>` : "");
+    const holds = (g, act) => g.holds.map(h => row(`Set aside for the ${fmt(h.for, { month: "short", day: "numeric" })} check`, h.done ? "Done ✿" : "Those bills need a head start", h.amt, !act ? "" : h.done ? `<button class="linkbtn" data-unmove="${g.date}|${h.kind}">Undo</button>` : `<button class="paybtn" data-move="${h.kind}">Set aside</button>`)).join("");
+    const held = g => g.held ? `<div class="planrow"><span class="pname">Set aside from earlier checks</span><span class="num winline">+${usd(g.held)}</span></div>` : "";
+    const move = (g, kind, amt, name) => !amt ? "" : row(name, g.moved[kind] ? "Done ✿" : "", amt, g.moved[kind] ? `<button class="linkbtn" data-unmove="${g.date}|${kind}">Undo</button>` : `<button class="paybtn" data-move="${kind}">${kind === "save" ? "Moved it" : "Paid it"}</button>`);
+    const forms = p.checks.map(c => `<button class="linkbtn" data-pay-form="${esc(c.id)}">Edit ${p.checks.length > 1 ? usd(c.amount) + " paycheck" : "paycheck"}</button>`).join("");
+    if (state.payForm) return `<div class="card"><h2>Paycheck plan</h2>${payForm()}</div>`;
+    if (!plan) return `<div class="card"><h2>Paycheck plan</h2><p class="empty">Tell it when you get paid, and it works out which check covers which bill and what's left for fun.</p><div><button class="btn" data-pay-form="new">Add my paycheck</button></div></div>`;
+    const [g, ...later] = plan.list, paid = g.paid.reduce((a, b) => a + b.amt, 0);
+    return `<div class="card"><div class="card-head"><h2>${plan.started ? "This paycheck" : "First paycheck"}</h2><span class="note num">${md(g.date)} · ${usd(g.amt)}</span></div>
+      <div>${held(g)}${paid ? row("Already handled", esc(g.paid.map(b => b.name).join(", ")), paid) : ""}
+        ${g.bills.map(b => bill(b, true)).join("") || (paid ? "" : `<p class="empty">No bills on this one.</p>`)}
+        ${g.living ? row("Groceries, gas, daily life", "", g.living) : ""}
+        ${holds(g, true)}${move(g, "save", g.toSave, "Savings")}${move(g, "debt", g.toDebt, `Extra to ${esc(g.debtRow?.name || "debt")}`)}${total(g)}</div>
+      ${!g.debtRow && p.checks.some(c => c.debt) ? `<p class="note">Add a debt under Big goals and your extra debt money gets a spot in this plan.</p>` : ""}
+      ${g.free < 0 ? `<p class="note">This one's tight, and that's a math problem, not a you problem. Try asking one biller to move its due date, or lowering daily life for this check.</p>` : `<p class="note">Based on the full check, so take off anything extra you've already spent.</p>`}
+      ${state.payActual ? `<form class="addrow" id="actualForm"><input class="field num" id="actual-amt" type="number" inputmode="decimal" min="0" step="0.01" required aria-label="What this check really was" value="${g.amt}"><button class="btn" type="submit">Save</button></form>` : ""}
+      <div>${later.map(x => `<details class="nextcheck" data-routine="chk:${x.date}" ${state.openRoutines.has("chk:" + x.date) ? "open" : ""}><summary><span>${md(x.date)}</span><span class="num note">${x.bills.length} bill${x.bills.length === 1 ? "" : "s"} · ${x.free < 0 ? `short ${usd(-x.free)}` : `${usd(x.free)} for fun`}</span></summary>
+        ${held(x)}${x.bills.map(b => bill(b)).join("")}${holds(x)}${x.living ? row("Groceries, gas, daily life", "", x.living) : ""}${x.toSave ? row("Savings", "", x.toSave) : ""}${x.toDebt ? row("Extra to debt", "", x.toDebt) : ""}${total(x)}</details>`).join("")}</div>
+      <div class="focusrow">${state.payActual ? "" : `<button class="linkbtn" data-pay-actual="1">This check was different</button>`}${forms}<button class="linkbtn" data-pay-form="new">Add another income</button></div></div>`;
+  }
+  function goalsCard() {
+    const p = PLAN(), s = p.save, pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0;
+    const bar = n => `<div class="meter" aria-hidden="true"><i style="width:${n}%"></i></div>`;
+    const debts = p.debts.slice().sort((a, z) => (a.left <= 0) - (z.left <= 0) || a.left - z.left);
+    return `<div class="card"><div class="card-head"><h2>Big goals</h2><button class="linkbtn" data-goals-edit="1">${state.goalsEdit ? "Done" : "Edit"}</button></div>
+      ${s?.target ? `<div class="goalbox"><div class="card-head"><b>Savings</b><span class="note num">${usd(s.saved)} of ${usd(s.target)}</span></div>${bar(pct(s.saved, s.target))}</div>` : s?.saved ? `<div class="card-head"><b>Savings</b><span class="note num">${usd(s.saved)} so far</span></div>` : ""}
+      ${debts.map((d, i) => `<div class="goalbox"><div class="card-head"><b>${esc(d.name)}</b><span class="note num">${d.left > 0 ? `${usd(d.left)} left` : "Paid off ✿"}</span></div>${bar(d.left > 0 ? pct(d.start - d.left, d.start) : 100)}
+        ${state.goalsEdit ? `<form class="addrow" data-debt-left="${esc(d.id)}"><input class="field num" type="number" inputmode="decimal" min="0" step="0.01" required aria-label="What's left on ${esc(d.name)}" value="${d.left}"><button class="btn ghost" type="submit">Update</button><button class="linkbtn danger" type="button" data-debt-del="${esc(d.id)}">${state.confirm === "debt:" + d.id ? "Tap again to remove" : "Remove"}</button></form>` : ""}</div>`).join("")}
+      ${debts.length ? `<p class="note">Extra money goes to the smallest one first, so you get to cross something off sooner. If one charges much more interest, paying that first costs less overall.</p>` : ""}
+      ${state.goalsEdit || (!s?.target && !debts.length) ? `<form class="editor" id="saveGoalForm"><h3>Savings goal</h3><div class="form-grid"><div class="metric"><label for="sg-target">Goal ($)</label><input class="field num" id="sg-target" type="number" inputmode="decimal" min="1" step="0.01" required value="${s?.target ?? ""}"></div><div class="metric"><label for="sg-saved">Saved so far ($)</label><input class="field num" id="sg-saved" type="number" inputmode="decimal" min="0" step="0.01" value="${s?.saved ?? 0}"></div></div><div><button class="btn" type="submit">Save goal</button></div></form>
+      <form class="editor" id="debtForm"><h3>Add a debt</h3><div class="form-grid"><div class="metric"><label for="db-name">Name</label><input class="field" id="db-name" required maxlength="40" placeholder="Card, loan…"></div><div class="metric"><label for="db-left">What's left ($)</label><input class="field num" id="db-left" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div><p class="note">Keep the minimum payment on your bills list. This tracks the total.</p><div><button class="btn" type="submit">Add debt</button></div></form>` : ""}</div>`;
+  }
+  function moveMoney(kind, el) {
+    const g = paycheckPlan()?.list[0], p = PLAN(); if (!g) return;
+    if (kind.startsWith("hold:")) {
+      const h = g.holds.find(x => x.kind === kind && !x.done); if (!h) return;
+      const was = g.moved[kind]?.amt || 0; // topping up what's already set aside
+      ((p.moved ||= {})[g.date] ||= {})[kind] = { amt: cents(was + h.amt), on: todayKey(), for: h.for };
+      burst(el); toast(`${usd(h.amt)} set aside. Future you says thanks ✿`); return moneyChanged();
+    }
+    if (g.moved[kind]) return;
+    const amt = kind === "save" ? g.toSave : g.toDebt; if (!amt) return;
+    if (kind === "save") (p.save ||= { target: 0, saved: 0 }).saved = cents(p.save.saved + amt); else g.debtRow.left = cents(g.debtRow.left - amt);
+    ((p.moved ||= {})[g.date] ||= {})[kind] = { amt, on: todayKey(), ...(kind === "debt" ? { id: g.debtRow.id } : {}) };
+    burst(el); toast(kind === "debt" && g.debtRow.left <= 0 ? `${g.debtRow.name} is paid off ✿` : `+${MONEY_PTS} points · ${usd(amt)} ${kind === "save" ? "saved" : "less debt"} ✿`); moneyChanged();
+  }
+  function undoMove(date, kind) {
+    const p = PLAN(), mv = p.moved?.[date]?.[kind]; if (!mv) return;
+    if (kind === "save") p.save.saved = cents(Math.max(0, p.save.saved - mv.amt)); else if (kind === "debt") { const d = p.debts.find(x => x.id === mv.id); if (d) d.left = cents(d.left + mv.amt); }
+    delete p.moved[date][kind]; moneyChanged();
+  }
+
   function renderMoney() {
     const mo = M(), who = "all", t = todayKey(), cyc = t.slice(0, 7); // everyone's bills in one list; each row still names whose it is
     const mine = mo.bills.filter(b => who === "all" || b.who === who);
@@ -1033,7 +1281,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       </div>
     </div>`;
     // Bills first, then subscriptions, the summary, and the splurge list last.
-    $("#tab-money").innerHTML = `
+    $("#tab-money").innerHTML = `${planCard()}${goalsCard()}
     <div class="card">
       <div class="card-head"><h2>${fmt(t, { month: "long" })} bills</h2>${state.billForm ? "" : `<button class="btn ghost" id="addBillBtn">Add a bill</button>`}</div>
       ${foundGroup()}
@@ -1089,7 +1337,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const o = isDay(opts.forDue) ? { cycle: cycleOf(b, opts.forDue), due: opts.forDue } : billNow(b);
     const on = isDay(opts.on) ? opts.on : todayKey(), late = on > o.due, cyc = todayKey().slice(0, 7);
     (M().paid[id] ||= {})[o.cycle] = { on, late, amt: opts.amt || b.amount, name: b.name, who: b.who };
-    let msg = late ? `${b.name} is paid. Late or not, it's handled now.` : `${b.name} paid on time · ${streaks().cur} in a row ✿`;
+    let msg = late ? `${b.name} is paid. Late or not, it's handled now.` : `${b.name} paid on time ✿`;
     const sm = monthSummary(M().bills);
     if (sm.n && !sm.left && !M().cleared.includes(cyc)) { M().cleared.push(cyc); msg = `Every bill for ${fmt(todayKey(), { month: "long" })} is handled ✿`; }
     burst(el); toast(msg); moneyChanged();
@@ -1248,6 +1496,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   const SECTIONS = [
     { id: "today", name: "Today" },
     { id: "habits", name: "Habits" },
+    { id: "treats", name: "Treats" },
     { id: "money", name: "Finances" },
     { id: "appts", name: "Appointments" },
     { id: "path", name: "Learning path" },
@@ -1258,6 +1507,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   ];
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const SECTION_ICONS = {
+    treats: svg(`<path d="M4 11h16v9.5H4zM2.5 7h19v4h-19zM12 7v13.5M12 7C9 7 7 6 7 4.5S10 2.5 12 7c2-4.5 5-4 5-2.5S15 7 12 7"/>`),
     today: svg(`<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>`),
     habits: svg(`<path d="M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17M12.5 7h7.5M12.5 13h7.5M12.5 19h7.5"/>`),
     money: svg(`<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>`),
@@ -1272,11 +1522,11 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     try {
       if (id === "today") {
         const s = slotNow(), n = slotDue(s, todayKey()), d = slotDone(s, todayKey());
-        return !slotHabits(s).length ? "Your routines" : d === n ? `${SLOT_LABEL[s]} all done ✓` : `${SLOT_LABEL[s]} · ${d} of ${n} done`;
+        return !slotHabits(s).length ? "Your routines" : d === n ? `${SLOT_LABEL[s]} all done ✓` : d ? `${SLOT_LABEL[s]} · ${d} done` : `${SLOT_LABEL[s]} · pick any one`;
       }
       if (id === "habits") {
         const k = todayKey(), sl = activeSlots(), n = sl.reduce((a, [s]) => a + slotDue(s, k), 0), d = sl.reduce((a, [s]) => a + slotDone(s, k), 0);
-        return !sl.length ? "Just your routines" : d === n ? "Every routine done ✓" : `${d} of ${n} done today`;
+        return !sl.length ? "Just your routines" : d === n ? "Every routine done ✓" : d ? `${d} ${d === 1 ? "win" : "wins"} today` : "Any one, any size";
       }
       if (id === "money") {
         if (!M().bills.length) return "Nothing due";
@@ -1289,6 +1539,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         const next = A().items.filter(a => a.status === "approved" && daysUntil(a.date) >= 0).sort(byWhen)[0];
         return [next ? `Next: ${next.title}, ${shortDay(next.date)}` : "Nothing coming up", review ? `${review} to review` : ""].filter(Boolean).join(" · ");
       }
+      if (id === "treats") return `${balance()} points to spend`;
       if (id === "week") { const w = weekData(); return `${w.logged.length} of 7 days checked in${w.habitPct !== null ? ` · ${w.habitPct}% of habits` : ""}`; }
       if (id === "trends") return "Sleep, steps, mood, and habits over 30 days";
       if (id === "path") return `Stage ${PATH_STAGE} of ${PATH.length} · ${PATH[PATH_STAGE - 1].title}`;
@@ -1296,10 +1547,75 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     } catch {}
     return "";
   }
+  // One thing at a time: a Leo-type habit until the day is won, then whatever fits this part of the day.
+  // Things missed this morning don't follow you into the evening.
+  function focusList() {
+    const k = todayKey(), d = day(k), won = wonDay(k), slot = slotNow(), open = h => !d.habits[h.id] && !isSkipped(d, h.id);
+    const core = won ? [] : coreHabits().filter(open).sort((a, z) => (slotOf(z) === slot) - (slotOf(a) === slot)).slice(0, 1);
+    const rest = slotHabits(slot).filter(h => open(h) && !core.includes(h) && !(isCore(h) && core.length) && (!d.low || isMeds(h)));
+    return [...core, ...rest];
+  }
+  function focusCard() {
+    const k = todayKey(), d = day(k), won = wonDay(k), list = focusList(), h = list[(state.focus || 0) % (list.length || 1)];
+    const head = title => `<div class="card-head"><h3>${title}</h3><button class="pointpill num" data-tab="treats" aria-label="${balance()} points. Open Treats">✦ ${balance()}</button></div>`;
+    const low = `<button class="linkbtn" data-low="1" aria-pressed="${!!d.low}">${d.low ? "I have more energy now" : "Low-energy day"}</button>`;
+    const hello = !activeDay(k) && comingBack(k) ? `<div class="winline">Welcome back ✿ There's nothing to catch up on. Your first win today earns ${BACK_PTS} extra points.</div>` : "";
+    if (!h) return `<section class="focus ${won ? "won" : ""}">${head("Right now")}<h2 class="fname">${won ? "Today is a win" : "Nothing right now"}</h2>
+      <div class="note">${won ? d.low ? "You did the thing that matters. Rest is the plan now." : "That's this part of the day handled. Go do something fun." : winHint()}</div><div class="focusrow">${low}<button class="linkbtn" data-tab="treats">Pick a treat</button></div></section>`;
+    const fit = h.fitness ? fitApps() : [];
+    return `<section class="focus ${won ? "won" : ""}">${head("Just this one thing")}${hello}
+      <h2 class="fname">${esc(h.name)}</h2>
+      ${isMeds(h) ? "" : `<div class="note">Start tiny. If you stop there, it still counts.</div>`}
+      ${sizeButtons(h, k, true)}
+      ${fit.length ? `<div class="applinks"><span>Open:</span>${fit.map(a => `<a class="applink" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name || "Workout app")} ↗</a>`).join("")}</div>` : ""}
+      <div class="focusrow">${list.length > 1 ? `<button class="linkbtn" data-focus-next="1">Something else</button>` : ""}${low}</div>
+      ${won ? `<div class="winline">Today is already a win ✿</div>` : `<div class="note">${winHint()}</div>`}
+    </section>`;
+  }
+  const HOME_MORE = ["path", "notes", "week", "trends"]; // tucked under More so the front page stays short
   function renderHome() {
-    $("#tab-home").innerHTML = `<div class="homelist">${SECTIONS.filter(s => $("#tab-" + s.id)).map(s => `
+    const btn = s => `
       <button class="homebtn ${s.id}" data-tab="${s.id}"><span class="hicon">${SECTION_ICONS[s.id]}</span>
-        <span class="htext"><b>${s.name}</b><small>${esc(sectionStatus(s.id))}</small></span><span class="hchev" aria-hidden="true">›</span></button>`).join("")}</div>`;
+        <span class="htext"><b>${s.name}</b><small>${esc(sectionStatus(s.id))}</small></span><span class="hchev" aria-hidden="true">›</span></button>`;
+    const all = SECTIONS.filter(s => $("#tab-" + s.id));
+    $("#tab-home").innerHTML = `${focusCard()}<div class="homelist">${all.filter(s => !HOME_MORE.includes(s.id)).map(btn).join("")}</div>
+      <details class="morebox" data-routine="more" ${state.openRoutines.has("more") ? "open" : ""}><summary>More</summary><div class="homelist">${all.filter(s => HOME_MORE.includes(s.id)).map(btn).join("")}</div></details>`;
+  }
+
+  // ---------- TREATS ----------
+  // Points buy real things. The cheapest treat costs what a tiny win with Leo earns, so a hard day still pays out.
+  const DEFAULT_TREATS = [
+    { id: "t-scroll", name: "15 min guilt-free scrolling", cost: 20 },
+    { id: "t-switch", name: "An hour on the Switch", cost: 60 },
+    { id: "t-craft", name: "Craft time, no chores first", cost: 60 },
+    { id: "t-drink", name: "A fancy drink", cost: 120 },
+    { id: "t-night", name: "A do-nothing evening", cost: 150 },
+    { id: "t-takeout", name: "Takeout night", cost: 300 }
+  ];
+  const treatList = () => state.config.treats || DEFAULT_TREATS;
+  // A different treat goes half price each week, to keep the list from going stale.
+  const dealId = () => { const l = treatList(); if (!l.length) return null; const week = Math.floor((Date.UTC(...todayKey().split("-").map((x, i) => +x - (i === 1))) / 864e5 + 3) / 7); return l[week % l.length].id; };
+  const costOf = t => t.id === dealId() ? Math.max(5, Math.round(t.cost / 10) * 5) : t.cost;
+  const wishCost = s => s.price ? Math.max(50, Math.round(s.price) * 10) : 200;
+  const treatLog = () => Object.entries(state.days).flatMap(([k, d]) => (d.treats || []).map(x => ({ ...x, k }))).sort((a, z) => z.at - a.at);
+  function renderTreats() {
+    const have = balance(), deal = dealId(), log = treatLog(), got = new Set(log.map(x => x.id)), wishes = (M().splurges || []).filter(s => !s.bought);
+    const buy = (id, cost) => `<button class="paybtn num" data-treat="${esc(id)}" ${have < cost ? "disabled" : ""}>${have < cost ? `${cost - have} to go` : `Use ${cost}`}</button>`;
+    $("#tab-treats").innerHTML = `<div class="card"><h3>Points to spend</h3><div class="balance num">${have}</div>
+        <div class="note">Tiny win ${PTS.tiny}, normal ${PTS.mid}, big ${PTS.big}. Handling a bill or a money move earns ${MONEY_PTS}. Missed days never take points away.</div></div>
+      <div class="card"><div class="card-head"><h2>Pick a treat</h2><button class="linkbtn" data-treat-edit="1">${state.treatEdit ? "Done" : "Edit"}</button></div>
+        <div>${treatList().map(t => `<div class="treat"><span class="tname">${esc(t.name)}${t.id === deal ? `<small>Half price this week, usually ${t.cost}</small>` : ""}</span>${state.treatEdit ? `<span class="num">${t.cost}</span><button class="linkbtn danger" data-treat-del="${esc(t.id)}">Remove</button>` : buy(t.id, costOf(t))}</div>`).join("") || `<p class="empty">Tap Edit to add a treat you'd look forward to.</p>`}</div>
+        ${state.treatEdit ? `<form class="addrow" id="treatForm"><input class="field" id="treat-name" required maxlength="50" placeholder="A treat you'd love"><input class="field num" id="treat-cost" type="number" inputmode="numeric" min="5" step="5" required placeholder="Points"><button class="btn" type="submit">Add</button></form>` : ""}</div>
+      <div class="card"><h2>From your splurge list</h2>
+        ${wishes.length ? `<div>${wishes.map(s => `<div class="treat"><span class="tname">${esc(s.name)}${s.price ? `<small class="num">${usd(s.price)}</small>` : ""}</span>${got.has(s.id) ? `<span class="winline">Earned ✿</span>` : buy(s.id, wishCost(s))}</div>`).join("")}</div><p class="note">Points say you've earned it. Your paycheck plan says whether the money is there.</p>`
+          : `<p class="empty">Add things you want to the splurge list in Finances, and earn them here.</p>`}</div>
+      ${log.length ? `<div class="card"><h2>Treats you've had</h2><div>${log.slice(0, 8).map(x => `<div class="treat"><span class="tname">${esc(x.name)}<small>${fmt(x.k, { month: "short", day: "numeric" })}</small></span><button class="linkbtn" data-treat-undo="${esc(x.k)}|${x.at}">Undo</button></div>`).join("")}</div></div>` : ""}`;
+  }
+  function buyTreat(id, el) {
+    const t = treatList().find(x => x.id === id), w = (M().splurges || []).find(x => x.id === id); if (!t && !w) return;
+    const cost = t ? costOf(t) : wishCost(w); if (balance() < cost) return;
+    const d = touchDay(todayKey()); (d.treats ||= []).push({ id, name: (t || w).name, cost, at: Date.now() });
+    commitDay(todayKey()); burst(el); toast(`${(t || w).name}: you earned it ✿`); renderTreats();
   }
 
   // ---------- LEARNING PATH ----------
@@ -1368,7 +1684,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
 
   // ---------- sections ----------
   function showTab(t) {
-    const tabs = ["home", "today", "habits", "trends", "week", "money", "appts", "notes", "path"];
+    const tabs = ["home", "today", "habits", "treats", "trends", "week", "money", "appts", "notes", "path"];
     if (!tabs.includes(t)) t = "home";
     if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; }
     state.tab = t;
@@ -1376,7 +1692,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     $("#backbar").hidden = t === "home";
     $("#sectionTitle").textContent = SECTIONS.find(s => s.id === t)?.name || "";
     renderDayNav();
-    ({ home: renderHome, today: renderToday, habits: renderHabits, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
+    ({ home: renderHome, today: renderToday, habits: renderHabits, treats: renderTreats, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
   }
 
   // ---------- OBSIDIAN ----------
@@ -1404,7 +1720,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   }
 
   // ---------- events ----------
-  function toggleSkip(id) { const d = touchDay(state.cur); d.skipped = d.skipped || {}; d.skipped[id] ? delete d.skipped[id] : (d.skipped[id] = true, d.habits[id] = false); commitDay(state.cur); habitsRefresh(); }
+  function toggleSkip(id) { const d = touchDay(state.cur); d.skipped = d.skipped || {}; d.skipped[id] ? delete d.skipped[id] : (d.skipped[id] = true, d.habits[id] = false, delete d.sizes?.[id]); commitDay(state.cur); habitsRefresh(); }
 
   // Swipe left on a habit to skip it, or to undo a skip. Done habits (no data-swipe) don't move.
   const SWIPE_AT = 80;
@@ -1437,7 +1753,22 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (el.dataset.expand) { const id = el.dataset.expand; state.openRoutines.has(id) ? state.openRoutines.delete(id) : state.openRoutines.add(id); return habitsRefresh(); }
     if (el.dataset.slotFold) { const id = "slot:" + el.dataset.slotFold; state.openRoutines.has(id) ? state.openRoutines.delete(id) : state.openRoutines.add(id); return renderHabits(); }
     if (el.dataset.skip) return toggleSkip(el.dataset.skip);
-    if (el.dataset.habit) { const d = touchDay(state.cur); d.habits[el.dataset.habit] = !d.habits[el.dataset.habit]; if (d.skipped) delete d.skipped[el.dataset.habit]; commitDay(state.cur); state.pop = el.dataset.habit; habitsRefresh(); state.pop = null; return; }
+    if (el.dataset.habit) { const id = el.dataset.habit; setHabit(state.cur, id, day(state.cur).habits[id] ? null : "mid", el); state.pop = id; habitsRefresh(); state.pop = null; return; }
+    if (el.dataset.size) { const [id, size, k] = el.dataset.size.split("|"); setHabit(k, id, size, el); state.focus = 0; return showTab(state.tab); }
+    if (el.dataset.focusNext) { state.focus = (state.focus || 0) + 1; return renderHome(); }
+    if (el.dataset.low) { const k = todayKey(), d = touchDay(k); d.low ? delete d.low : (d.low = true); commitDay(k); state.focus = 0; toast(d.low ? "Today just got smaller. One thing is plenty." : "Okay, everything's back on the menu."); return renderHome(); }
+    if (el.dataset.showLow) { state.openRoutines.add("low"); return renderHabits(); }
+    if (el.dataset.treat) return buyTreat(el.dataset.treat, el);
+    if (el.dataset.treatEdit) { state.treatEdit = !state.treatEdit; return renderTreats(); }
+    if (el.dataset.treatDel) { state.config.treats = treatList().filter(t => t.id !== el.dataset.treatDel); saveConfig(); return renderTreats(); }
+    if (el.dataset.treatUndo) { const [k, at] = el.dataset.treatUndo.split("|"), d = touchDay(k); d.treats = (d.treats || []).filter(x => x.at !== +at); commitDay(k); return renderTreats(); }
+    if (el.dataset.payForm !== undefined) { state.payForm = el.dataset.payForm || null; state.confirm = null; renderMoney(); return $("#pf-amount")?.focus(); }
+    if (el.dataset.payDel) { if (!tapTwice("check:" + el.dataset.payDel)) return; PLAN().checks = PLAN().checks.filter(c => c.id !== el.dataset.payDel); state.payForm = null; return moneyChanged(); }
+    if (el.dataset.payActual) { state.payActual = true; renderMoney(); return $("#actual-amt")?.focus(); }
+    if (el.dataset.move) return moveMoney(el.dataset.move, el);
+    if (el.dataset.unmove) return undoMove(...el.dataset.unmove.split("|"));
+    if (el.dataset.goalsEdit) { state.goalsEdit = !state.goalsEdit; return renderMoney(); }
+    if (el.dataset.debtDel) { if (!tapTwice("debt:" + el.dataset.debtDel)) return; PLAN().debts = PLAN().debts.filter(d => d.id !== el.dataset.debtDel); return moneyChanged(); }
     if (el.dataset.scale) { const d = touchDay(state.cur), f = el.dataset.scale, v = +el.dataset.val; d[f] = d[f] === v ? null : v; commitDay(state.cur); return renderPanel(); }
     if (el.dataset.rstepUp || el.dataset.rstepDel) {
       const [hid, i] = (el.dataset.rstepUp || el.dataset.rstepDel).split(":"), h = state.config.habits.find(x => x.id === hid), n = +i;
@@ -1454,8 +1785,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (el.dataset.metricChip) { state.metric = el.dataset.metricChip; return renderTrends(); }
     if (el.dataset.payAsk || el.dataset.payCancel) { state.payAsk = el.dataset.payAsk || null; renderBillBanner(); return state.tab === "money" && renderMoney(); }
     if (el.dataset.pay) { state.payAsk = null; return payBill(el.dataset.pay, el); }
-    if (el.dataset.skip) {
-      const b = M().bills.find(x => x.id === el.dataset.skip); state.payAsk = null; if (!b) return;
+    if (el.dataset.skipBill) {
+      const b = M().bills.find(x => x.id === el.dataset.skipBill); state.payAsk = null; if (!b) return;
       ((M().skipped ||= {})[b.id] ||= {})[billNow(b).cycle] = todayKey();
       toast(`Skipped ${b.name} this time. It's back for the next one.`); return moneyChanged();
     }
@@ -1509,16 +1840,19 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   document.addEventListener("change", e => {
     const el = e.target;
     if (el.id === "importFile") { if (el.files[0]) importBackup(el.files[0]); el.value = ""; return; }
+    if (el.id === "pf-every") { $("#pf-day2box").hidden = el.value !== "twice"; return; }
+    if (el.dataset.tinyFor) { const h = state.config.habits.find(x => x.id === el.dataset.tinyFor); if (h) { h.tiny = el.value.trim(); saveConfig(); } return; }
+    if (el.dataset.coreFor) { const h = state.config.habits.find(x => x.id === el.dataset.coreFor); if (h) { h.core = el.checked; saveConfig(); } return; }
     if (el.dataset.prod) {
       const [hid, i] = el.dataset.prod.split(":"), h = state.config.habits.find(x => x.id === hid), steps = stepsOf(h, state.cur), name = steps[+i];
       const d = touchDay(state.cur); d.products = d.products || {};
       const set = new Set(d.products[hid] || []); el.checked ? set.add(name) : set.delete(name);
       d.products[hid] = [...set];
-      if (steps.every(s => set.has(s))) { d.habits[hid] = true; if (d.skipped) delete d.skipped[hid]; }
+      if (steps.every(s => set.has(s))) { d.habits[hid] = true; (d.sizes ||= {})[hid] = "big"; if (d.skipped) delete d.skipped[hid]; }
       commitDay(state.cur); return habitsRefresh();
     }
     // Hitting the step goal checks off the steps habit once the number is entered.
-    if (el.id === "m-steps") { const d = touchDay(state.cur); if (isNum(d.steps) && d.steps >= STEP_GOAL && !d.habits.steps) { d.habits.steps = true; commitDay(state.cur); } return renderPanel(); }
+    if (el.id === "m-steps") { const d = touchDay(state.cur); if (isNum(d.steps) && d.steps >= STEP_GOAL && !d.habits.steps) { d.habits.steps = true; (d.sizes ||= {}).steps = "big"; commitDay(state.cur); } return renderPanel(); }
   });
   document.addEventListener("input", e => {
     const el = e.target;
@@ -1556,6 +1890,23 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       toast(state.billForm === "new" ? `${fields.name} added` : `${fields.name} saved`);
       state.billForm = null; return moneyChanged();
     }
+    if (f.id === "treatForm") {
+      const name = $("#treat-name").value.trim(), cost = parseInt($("#treat-cost").value, 10); if (!name || !(cost > 0)) return;
+      state.config.treats = [...treatList(), { id: "t-" + uid(), name, cost }]; saveConfig(); renderTreats(); return $("#treat-name")?.focus();
+    }
+    if (f.id === "payForm") {
+      const amt = id => Math.max(0, cents(parseFloat($("#pf-" + id).value) || 0)), next = $("#pf-next").value, every = $("#pf-every").value;
+      if (!amt("amount") || !isDay(next)) return;
+      if (Math.abs(daysUntil(next)) > 400) { $("#pf-next").setCustomValidity("Pick a payday within the next year."); $("#pf-next").reportValidity(); return $("#pf-next").setCustomValidity(""); }
+      const fields = { amount: amt("amount"), every, next, day2: Math.min(31, Math.max(1, parseInt($("#pf-day2").value, 10) || 15)), living: amt("living"), save: amt("save"), debt: amt("debt") }, p = PLAN(), who = $$("[data-pf-who]", f);
+      if (who.length) p.who = who.filter(x => x.checked).map(x => x.dataset.pfWho);
+      if (state.payForm === "new") p.checks.push({ id: "c-" + uid(), ...fields }); else Object.assign(p.checks.find(c => c.id === state.payForm) || {}, fields);
+      state.payForm = null; toast("Paycheck plan ready ✿"); return moneyChanged();
+    }
+    if (f.id === "actualForm") { const n = parseFloat($("#actual-amt").value), g = paycheckPlan()?.list[0]; if (g && n >= 0) (PLAN().actual ||= {})[g.date] = cents(n); state.payActual = false; return moneyChanged(); }
+    if (f.id === "saveGoalForm") { const target = parseFloat($("#sg-target").value); if (!(target > 0)) return; PLAN().save = { target: cents(target), saved: Math.max(0, cents(parseFloat($("#sg-saved").value) || 0)) }; toast("Goal saved ✿"); return moneyChanged(); }
+    if (f.id === "debtForm") { const name = $("#db-name").value.trim(), left = cents(parseFloat($("#db-left").value)); if (!name || !(left > 0)) return; PLAN().debts.push({ id: "d-" + uid(), name, start: left, left }); return moneyChanged(); }
+    if (f.dataset.debtLeft) { const d = PLAN().debts.find(x => x.id === f.dataset.debtLeft), n = parseFloat(f.querySelector("input").value); if (d && n >= 0) { d.left = cents(n); d.start = Math.max(d.start, d.left); toast(`${d.name} updated`); } return moneyChanged(); }
     if (f.id === "trayForm") {
       const last = $("#tr-last").value, every = parseInt($("#tr-every").value, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(last) || !(every >= 1)) return;
