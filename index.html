@@ -511,10 +511,10 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     </div>
     <div class="card">
       <h2>Backup</h2>
-      <div class="note">Save a copy of all your check-ins as a file, just in case. You can restore it on any phone.</div>
+      <div class="note">Save a copy of all your check-ins as a file, just in case. To restore it, or to add a file of bills, tap Open a file.</div>
       <div class="coach-btns">
         <button class="btn" id="exportBtn">Save a backup</button>
-        <label class="btn ghost" for="importFile" tabindex="0">Restore a backup</label>
+        <label class="btn ghost" for="importFile" tabindex="0">Open a file</label>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
       <div class="note" id="backupNote" role="status"></div>
@@ -727,9 +727,22 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     $("#backupNote").textContent = "Backup saved. Keep it somewhere safe, like Files or Google Drive.";
   }
+  // A small file of bills to add. Unlike a backup, it keeps everything that's already here.
+  function addBills(list) {
+    const key = n => String(n).trim().toLowerCase(), have = new Set(M().bills.flatMap(b => [b.id, key(b.name)]));
+    const ok = list.filter(b => b.name && b.amount > 0 && isDay(b.next)), add = ok.filter(b => !have.has(b.id) && !have.has(key(b.name))), old = ok.length - add.length;
+    if (!add.length) { $("#backupNote").textContent = "Those bills are already in the app."; return; }
+    if (!confirm(`Add ${add.length} bills to your side of Money? Everything already there stays.`)) return;
+    add.forEach(x => {
+      const b = { id: String(x.id || "b-" + uid()), name: String(x.name).slice(0, 40), amount: cents(+x.amount), who: me(), every: x.every === "year" ? "year" : "month", autopay: !!x.autopay, sub: !!x.sub, url: "", until: isDay(x.until) ? x.until : "" };
+      setNextDue(b, x.next); M().bills.push(b);
+    });
+    saveMoney(); $("#backupNote").textContent = `Added ${add.length} bills.${old ? ` ${old} were already there.` : ""}`;
+  }
   async function importBackup(file) {
     try {
       const data = JSON.parse(await file.text());
+      if (data?.app === "life-os-add") return addBills(data.bills);
       if (data?.app !== "daily-compass" || !data.config || typeof data.days !== "object") throw new Error();
       const n = Object.keys(data.days).length;
       if (!confirm(`Restore ${n} day${n === 1 ? "" : "s"} from this backup? It replaces what's on this phone now.`)) return;
@@ -1002,12 +1015,15 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   }
   // Cycles you chose not to pay ("Skip this time"): off the due list, but not payments, so they never touch the streak.
   const skips = id => (M().skipped || {})[id] || {};
+  // Pay-later plans and loans end: `until` is the last payment's date, and after it the bill drops off every list.
+  const inSpan = (b, due) => due >= (b.since || "") && due <= (b.until || "9999");
+  const liveBills = () => M().bills.filter(b => !b.until || !billNow(b).over);
   // The bill's current due date: the oldest unpaid (and unskipped) one since it was added. Autopay bills never go late.
   function billNow(b) {
     const now = new Date(), y = now.getFullYear(), m = now.getMonth(), t = todayKey(), paid = { ...M().paid[b.id], ...skips(b.id) };
     const occs = b.every === "year" ? [y - 1, y, y + 1, y + 2].map(yy => occurrence(b, yy, 0)) : Array.from({ length: 16 }, (_, i) => occurrence(b, y, m - 3 + i));
-    const o = occs.find(o => o.due >= (b.since || "") && !paid[o.cycle] && !(b.autopay && o.due < t)) || occs.at(-1);
-    return { ...o, days: daysUntil(o.due) };
+    let o = occs.find(o => inSpan(b, o.due) && !paid[o.cycle] && !(b.autopay && o.due < t)); const over = !o && !!b.until; o ||= occs.at(-1);
+    return { ...o, over, days: daysUntil(o.due) };
   }
   function dueLabel(b, o) {
     const pre = b.autopay ? "Autopay " : "Due ";
@@ -1020,7 +1036,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   // This calendar month's bills and how many are handled (paid, or autopay that already ran).
   function monthSummary(bills) {
     const now = new Date(), y = now.getFullYear(), m = now.getMonth(), t = todayKey();
-    const occ = bills.filter(b => b.every !== "year" || (b.month || 1) - 1 === m).map(b => ({ b, o: occurrence(b, y, m) })).filter(({ b, o }) => o.due >= (b.since || ""));
+    const occ = bills.filter(b => b.every !== "year" || (b.month || 1) - 1 === m).map(b => ({ b, o: occurrence(b, y, m) })).filter(({ b, o }) => inSpan(b, o.due));
     const done = occ.filter(({ b, o }) => M().paid[b.id]?.[o.cycle] || skips(b.id)[o.cycle] || (b.autopay && o.due <= t));
     const sum = a => a.reduce((s, { b }) => s + b.amount, 0);
     return { n: occ.length, done: done.length, left: occ.length - done.length, leftAmt: sum(occ) - sum(done) };
@@ -1048,7 +1064,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   // On Today: anything late or due in the next 3 days (autopay only the day before), so nothing slips.
   function renderBillBanner() {
     const box = $("#billBanner"); if (!box) return;
-    const due = M().bills.map(b => ({ b, o: billNow(b) })).filter(({ b, o }) => b.autopay ? o.days >= 0 && o.days <= 1 : o.days <= 3).sort((a, z) => a.o.days - z.o.days);
+    const due = liveBills().map(b => ({ b, o: billNow(b) })).filter(({ b, o }) => b.autopay ? o.days >= 0 && o.days <= 1 : o.days <= 3).sort((a, z) => a.o.days - z.o.days);
     const n = FOUND().length;
     box.hidden = !due.length && !n;
     box.innerHTML = box.hidden ? "" : `<div class="banner"><div class="banner-head"><h3>Bills coming up</h3><button class="linkbtn" data-tab="money">${n ? "Review ›" : "All bills ›"}</button></div>
@@ -1067,6 +1083,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
         <div class="metric"><label for="bf-who">Whose bill</label><select class="field" id="bf-who">${M().people.map(p => `<option value="${esc(p.id)}" ${p.id === b.who ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
         <div class="metric"><label for="bf-every">How often</label><select class="field" id="bf-every"><option value="month">Every month</option><option value="year" ${b.every === "year" ? "selected" : ""}>Once a year</option></select></div>
         <div class="metric"><label for="bf-next">Next due date</label><input class="field" id="bf-next" type="date" required value="${esc(next)}"></div>
+        <div class="metric"><label for="bf-until">Last payment (only if it ends)</label><input class="field" id="bf-until" type="date" value="${esc(b.until || "")}"></div>
       </div>
       <label class="checkrow"><input type="checkbox" id="bf-auto" ${b.autopay ? "checked" : ""}> It's on autopay</label>
       <label class="checkrow"><input type="checkbox" id="bf-sub" ${b.sub ? "checked" : ""}> It's a subscription (streaming, apps, memberships)</label>
@@ -1141,7 +1158,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     const now = new Date(), y = now.getFullYear(), m = now.getMonth(), todo = [];
     M().bills.filter(b => mine(b.who)).forEach(b => {
       const first = billNow(b), occ = b.every === "year" ? [y - 1, y, y + 1].map(yy => occurrence(b, yy, 0)) : Array.from({ length: 13 }, (_, i) => occurrence(b, y, m - 3 + i));
-      occ.filter(o => o.due >= (b.since || "") && o.due < end && !M().paid[b.id]?.[o.cycle] && !skips(b.id)[o.cycle]).forEach(o => {
+      occ.filter(o => inSpan(b, o.due) && o.due < end && !M().paid[b.id]?.[o.cycle] && !skips(b.id)[o.cycle]).forEach(o => {
         const row = { id: b.id, name: b.name, amt: b.amount, due: o.due, autopay: b.autopay, first: o.cycle === first.cycle };
         if (b.autopay && o.due < t) { if (o.due >= cur.date) add(cur, row, cur.paid); } // already came out of this check
         else todo.push(row);
@@ -1253,7 +1270,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   function renderMoney() {
     const mo = M(), who = planWho(), t = todayKey(), cyc = t.slice(0, 7); // everyone's bills in one list; each row still names whose it is
     const mine = mo.bills.filter(b => who === "all" || b.who === who);
-    const rows = mine.map(b => ({ b, o: billNow(b) })).sort((a, z) => a.o.days - z.o.days || a.b.name.localeCompare(z.b.name));
+    const rows = mine.map(b => ({ b, o: billNow(b) })).filter(x => !x.o.over).sort((a, z) => a.o.days - z.o.days || a.b.name.localeCompare(z.b.name));
     const nextId = rows.find(r => !r.b.autopay)?.b.id, sm = monthSummary(mine);
     const pct = sm.n ? Math.round(sm.done / sm.n * 100) : 0;
     const groups = [["Late", r => r.o.days < 0], ["Next 7 days", r => r.o.days >= 0 && r.o.days <= 7], ["Later", r => r.o.days > 7]].map(([l, f]) => [l, rows.filter(f)]).filter(([, rs]) => rs.length);
@@ -1515,8 +1532,8 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
         return !sl.length ? "Just your routines" : d === n ? "Every routine done ✓" : d ? `${d} ${d === 1 ? "win" : "wins"} today` : "Any one, any size";
       }
       if (id === "money") {
-        if (!M().bills.length) return "Nothing due";
-        const rows = M().bills.map(b => ({ b, o: billNow(b) }));
+        if (!liveBills().length) return "Nothing due";
+        const rows = liveBills().map(b => ({ b, o: billNow(b) }));
         const late = rows.filter(r => r.o.days < 0).length, soon = rows.filter(({ b, o }) => o.days >= 0 && o.days <= (b.autopay ? 1 : 3)).length;
         return late ? `${late} bill${late === 1 ? "" : "s"} slipped` : soon ? `${soon} bill${soon === 1 ? "" : "s"} coming up` : "All caught up ✿";
       }
@@ -1536,7 +1553,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
   const niceTime = t => /^\d{2}:\d{2}/.test(t || "") ? new Date(2000, 0, 1, +t.slice(0, 2), +t.slice(3, 5)).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
   const weekOf = k => { const s = shift(k, -fromKey(k).getDay()); return Array.from({ length: 7 }, (_, i) => shift(s, i)); }; // Sunday first
   const apptsOn = k => A().items.filter(a => a.status === "approved" && a.date === k).sort(byWhen);
-  const billsOn = k => M().bills.flatMap(b => { const o = occurrence(b, +k.slice(0, 4), +k.slice(5, 7) - 1); return o.due === k && o.due >= (b.since || "") && !skips(b.id)[o.cycle] ? [{ ...b, done: !!M().paid[b.id]?.[o.cycle] || (b.autopay && k < todayKey()) }] : []; });
+  const billsOn = k => M().bills.flatMap(b => { const o = occurrence(b, +k.slice(0, 4), +k.slice(5, 7) - 1); return o.due === k && inSpan(b, k) && !skips(b.id)[o.cycle] ? [{ ...b, done: !!M().paid[b.id]?.[o.cycle] || (b.autopay && k < todayKey()) }] : []; });
   const trayDay = k => { const al = aligner(), n = Math.round((fromKey(k) - fromKey(al.last)) / 864e5); return n > 0 && n % al.every === 0 && k >= todayKey(); };
   const planOf = (what, k) => state.config.plan?.[what]?.[k] || "";
   const SPANISH_DAYS = 75, SPANISH = [["palteca", "Palteca"], ["dreaming", "30 min of Dreaming Spanish"], ["speak", "Speak out loud"], ["journal", "Journal in Spanish"], ["lesson", "Book or take a lesson"]];
@@ -1546,7 +1563,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     return `<button class="tile t-h" data-tab="habits"><span class="tt">Habits</span><span class="tv">${SLOT_LABEL[s]}: ${n ? `${n} thing${n === 1 ? "" : "s"}` : "all done ✓"}</span></button>`;
   }
   function moneyTile() {
-    const g = paycheckPlan(me())?.list[0], next = M().bills.map(b => ({ b, o: billNow(b) })).filter(r => !r.b.autopay).sort((a, z) => a.o.days - z.o.days)[0];
+    const g = paycheckPlan(me())?.list[0], next = liveBills().map(b => ({ b, o: billNow(b) })).filter(r => !r.b.autopay).sort((a, z) => a.o.days - z.o.days)[0];
     const found = FOUND().length, bill = next ? `<span class="ts">${next.o.days < 0 ? "Still to pay" : "Pay next"}</span><span class="tv">${(next.b.who || me()) === me() ? "" : `${esc(person(next.b.who).name)}: `}${esc(next.b.name)}, ${usd(next.b.amount)}</span><span class="ts">${next.o.days < 0 ? "Was due" : "Due"} ${shortDay(next.o.due)}</span>` : "";
     return `<button class="tile t-p" data-tab="money">${g ? `<span class="tt">${g.free < 0 ? "Short by" : "Left for you"}</span><span class="tbig num">${usd(Math.abs(Math.round(g.free)))}</span>` : `<span class="tt">Money</span>`}${bill}
       ${!g ? `<span class="tv" style="margin-top:10px">Add your paycheck to see what's left for you</span>` : ""}${found ? `<span class="ts">${found} new from email</span>` : ""}</button>`;
@@ -1925,7 +1942,7 @@ header.top h1 { font-size: 2.2rem; line-height: 1.1; display: block; }
     }
     if (f.id === "billForm") {
       const fields = { name: $("#bf-name").value.trim(), amount: Math.round(parseFloat($("#bf-amt").value) * 100) / 100, who: $("#bf-who").value, every: $("#bf-every").value,
-        autopay: $("#bf-auto").checked, sub: $("#bf-sub").checked, url: $("#bf-url").value.trim() }, next = $("#bf-next").value;
+        autopay: $("#bf-auto").checked, sub: $("#bf-sub").checked, url: $("#bf-url").value.trim(), until: $("#bf-until").value }, next = $("#bf-next").value;
       if (!fields.name || !isNum(fields.amount) || !isDay(next)) return;
       const isNew = state.billForm === "new", b = isNew ? { id: "b-" + uid() } : M().bills.find(x => x.id === state.billForm);
       if (!b) return;
