@@ -419,6 +419,12 @@ label.btn { cursor: pointer; display: inline-block; }
 .gweek .cur i { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 .gstat { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .gedit { gap: 10px; }
+.gchip.rest { opacity: .6; border-style: dashed; display: inline-block; }
+.gmini-btn.go { background: var(--accent); color: var(--accent-ink); }
+.gday { width: 2.6em; flex: none; }
+.gmins { width: 64px !important; flex: none; }
+.gedit-step.today { background: var(--accent-soft); margin: 0 -10px; padding: 10px; border-radius: 14px; }
+.glink { font-size: .85rem; padding: 7px 10px; }
 .gedit-row { display: flex; gap: 8px; align-items: center; }
 .gedit-step { display: grid; gap: 6px; padding: 10px 0; border-top: 1.5px dashed var(--line); }
 .gedit-opts { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .85rem; font-weight: 700; color: var(--muted); }
@@ -1450,6 +1456,23 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     { id: "g-steps", em: "👟", name: "10k steps", countsAt: 100, parts: [{ id: "steps", label: "10,000 steps", habit: "steps", slot: "pm" }] }
   ];
   const MAX_GOALS = 6, MAX_GOAL_STEPS = 8, LOW_PER_WEEK = 1;
+  // The workout plan: what each morning and evening session is, by weekday (0 = Sunday), so there's nothing to decide.
+  // A day's entry can hold a video link; without one the button opens the slot's app. Rest days drop out of the goal.
+  const rest = () => ({ rest: true });
+  const DEFAULT_WORKOUT_PLAN = {
+    am: { app: "Pilates Project", days: [rest(),
+      { what: "Beginner Pilates", mins: 10 }, { what: "Gentle stretch", mins: 10 }, { what: "Beginner Pilates", mins: 15 },
+      { what: "Gentle stretch", mins: 10 }, { what: "Beginner Pilates", mins: 15 }, { what: "Redo a favorite from this week", mins: 15 }] },
+    pm: { app: "GGStudio", days: [rest(),
+      { what: "Easy low-impact class", mins: 15 }, rest(), { what: "Easy low-impact class", mins: 15 },
+      rest(), { what: "Easy low-impact class", mins: 15 }, rest()] }
+  };
+  const workoutPlan = () => state.config.workoutPlan || DEFAULT_WORKOUT_PLAN;
+  function planForEdit() { if (!state.config.workoutPlan) state.config.workoutPlan = structuredClone(DEFAULT_WORKOUT_PLAN); return state.config.workoutPlan; }
+  const planSlot = p => p.plan || { "am-workout": "am", "pm-workout": "pm" }[p.habit] || null;
+  const planFor = (k, p) => { const s = planSlot(p); return s ? workoutPlan()[s]?.days?.[fromKey(k).getDay()] || null : null; };
+  const isRest = (k, p) => !!planFor(k, p)?.rest;
+  const appUrl = name => fitApps().find(a => a.name === name)?.url || "";
   const goalsList = () => state.config.goals || DEFAULT_GOALS;
   // Editing copies the defaults into config the first time, then saves like any other setting.
   function goalsForEdit() { if (!state.config.goals) state.config.goals = structuredClone(DEFAULT_GOALS); return state.config.goals; }
@@ -1465,6 +1488,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   const gShareSum = g => g.parts.reduce((a, p) => a + pShare(p), 0) || 1;
   const gSharePct = (g, p) => Math.round(pShare(p) / gShareSum(g) * 100);
   const gSimple = g => g.parts.length === 1;
+  const gParts = (k, g) => g.parts.filter(p => !isRest(k, p)); // rest days drop out
+  const pMins = (k, p) => planFor(k, p)?.mins || p.mins || 0;
   const gLine = g => gSimple(g) ? 100 : Math.max(10, Math.min(100, g.countsAt || 100));
   function pCount(k, g, p) {
     const d = day(k);
@@ -1473,8 +1498,10 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     return d.goals?.[g.id]?.[p.id] || 0;
   }
   function gPct(k, g) {
-    const v = g.parts.reduce((a, p) => a + pShare(p) * Math.min(pCount(k, g, p), pTimes(p)) / pTimes(p), 0);
-    return Math.round(v / gShareSum(g) * 100);
+    const ps = gParts(k, g); if (!ps.length) return 100; // a full rest day
+    const sum = ps.reduce((a, p) => a + pShare(p), 0) || 1;
+    const v = ps.reduce((a, p) => a + pShare(p) * Math.min(pCount(k, g, p), pTimes(p)) / pTimes(p), 0);
+    return Math.round(v / sum * 100);
   }
   const gMet = (k, g) => gPct(k, g) >= gLine(g);
   // A day counts when every goal reached its line, or on a low-battery day when any one goal did.
@@ -1501,7 +1528,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   let goalAsk = null;
 
   function goalText(k, g) {
-    const pct = gPct(k, g);
+    const pct = gPct(k, g), ps = gParts(k, g);
+    if (!ps.length) return "Rest 💤";
+    if (ps.length < g.parts.length && gLine(g) === 100 && ps.every(p => pTimes(p) === 1)) return `${ps.filter(p => pCount(k, g, p)).length}/${ps.length}`;
     if (gSimple(g)) { const p = g.parts[0], n = Math.min(pCount(k, g, p), pTimes(p)); return pTimes(p) > 1 ? `${n}/${pTimes(p)}` : n ? "✓" : ""; }
     if (gLine(g) === 100 && g.parts.every(p => pShare(p) === pShare(g.parts[0]) && pTimes(p) === 1)) return `${g.parts.filter(p => pCount(k, g, p)).length}/${g.parts.length}`;
     return `${pct}%`;
@@ -1526,24 +1555,35 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const full = pCount(k, g, p) >= pTimes(p), t = gTimer.get(), running = t && t.k === k && t.g === g.id && t.p === p.id;
     if (running) return `<span class="gtimer"><b class="num" id="gtimerLeft">--:--</b><button class="gmini-btn" data-gtimer-done="1">Done early</button><button class="gmini-btn" data-gtimer-stop="1">Stop</button></span>`;
     if (full) return "";
+    const plan = planFor(k, p), mins = pMins(k, p);
+    if (plan) {
+      if (slotLater(p)) return "";
+      const app = workoutPlan()[planSlot(p)].app, link = plan.url || appUrl(app);
+      return [
+        link ? `<a class="gmini-btn go" href="${esc(link)}" target="_blank" rel="noopener" data-gopen="${g.id}:${p.id}">${plan.url ? "▶ Play video" : `Open ${esc(app)}`} ↗</a>` : "",
+        mins ? `<button class="gmini-btn" data-gtimer="${g.id}:${p.id}" aria-label="Start a ${mins}-minute timer">⏱ ${mins}m</button>` : ""
+      ].join("");
+    }
     const url = pUrl(p), fit = linkedHabit(p)?.fitness && !slotLater(p) ? fitApps() : [];
     return [
-      p.mins ? `<button class="gmini-btn" data-gtimer="${g.id}:${p.id}" aria-label="Start a ${p.mins}-minute timer for ${esc(p.label)}">▶ ${p.mins}m</button>` : "",
+      mins ? `<button class="gmini-btn" data-gtimer="${g.id}:${p.id}" aria-label="Start a ${mins}-minute timer for ${esc(p.label)}">▶ ${mins}m</button>` : "",
       url ? `<a class="gmini-btn" href="${esc(url)}" target="_blank" rel="noopener" data-gopen="${g.id}:${p.id}">Open ↗</a>` : "",
       ...fit.map(a => `<a class="gmini-btn" href="${esc(a.url)}" target="_blank" rel="noopener" data-gopen="${g.id}:${p.id}">${esc(a.name)} ↗</a>`)
     ].join("");
   }
   function stepChip(k, g, p) {
+    if (isRest(k, p)) return `<span class="gstep"><span class="gchip rest">${p.slot && SLOT_EMOJI[p.slot] ? SLOT_EMOJI[p.slot] + " " : ""}Rest ${p.slot === "pm" ? "evening" : p.slot === "am" ? "morning" : "day"} 💤</span></span>`;
+    const plan = planFor(k, p), label = plan?.what ? `${plan.what}${plan.mins ? ` · ${plan.mins} min` : ""}` : p.label;
     const n = pCount(k, g, p), T = pTimes(p), full = n >= T, later = !full && slotLater(p);
     const pips = T > 1 ? ` <span class="gpips" aria-hidden="true">${"●".repeat(Math.min(n, T))}${"○".repeat(Math.max(0, T - n))}</span>` : "";
     const share = gSimple(g) || /\//.test(goalText(k, g)) ? "" : `<small>${gSharePct(g, p)}%</small>`;
     return `<span class="gstep">
-      <button class="gchip${later ? " later" : ""}" data-gstep="${g.id}:${p.id}" aria-pressed="${full}">${p.slot && SLOT_EMOJI[p.slot] ? `<span aria-hidden="true">${SLOT_EMOJI[p.slot]}</span> ` : ""}${esc(p.label)}${pips}${share}${later ? ` <small>${later}</small>` : ""}</button>
+      <button class="gchip${later ? " later" : ""}" data-gstep="${g.id}:${p.id}" aria-pressed="${full}">${p.slot && SLOT_EMOJI[p.slot] ? `<span aria-hidden="true">${SLOT_EMOJI[p.slot]}</span> ` : ""}${esc(label)}${pips}${share}${later ? ` <small>${later}</small>` : ""}</button>
       ${stepExtras(k, g, p)}
     </span>`;
   }
   // Steps for now come first: evening steps move to the end in the morning, and morning ones at night.
-  const stepOrder = g => { const lat = p => slotLater(p) ? 1 : 0; return g.parts.slice().sort((a, b) => lat(a) - lat(b)); };
+  const stepOrder = (g, k) => { const lat = p => isRest(k, p) ? 2 : slotLater(p) ? 1 : 0; return g.parts.slice().sort((a, b) => lat(a) - lat(b)); };
 
   function goalCard(k, g) {
     const pct = gPct(k, g), met = pct >= gLine(g), line = gLine(g);
@@ -1558,8 +1598,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     return `<div class="gcard${met ? " met" : ""}">
       <div class="ghead"><span class="gname">${esc(g.em || "")} ${esc(g.name)}</span><span class="gpct num">${goalText(k, g)}</span></div>
       <div class="gbar" title="Counts at ${line}%"><i style="width:${pct}%"></i>${line < 100 ? `<span style="left:${line}%"></span>` : ""}</div>
-      <div class="gsteps">${stepOrder(g).map(p => stepChip(k, g, p)).join("")}</div>
-      <div class="note">${pct >= 100 ? "Every step done 🎉" : met ? `Counts for ${k === todayKey() ? "today" : "this day"}. The rest is extra.` : line < 100 ? `Counts at ${line}% · ${line - pct}% to go` : `${g.parts.length - g.parts.filter(p => pCount(k, g, p) >= pTimes(p)).length} to go`}</div>
+      <div class="gsteps">${stepOrder(g, k).map(p => stepChip(k, g, p)).join("")}</div>
+      ${g.parts.some(planSlot) ? `<div class="card-head"><span class="note">Planned ahead: just press play.</span><button class="linkbtn" data-gplan="1">Plan the week ›</button></div>` : ""}
+      <div class="note">${!gParts(k, g).length ? "Rest day. It counts 💤" : pct >= 100 ? "Every step done 🎉" : met ? `Counts for ${k === todayKey() ? "today" : "this day"}. The rest is extra.` : line < 100 ? `Counts at ${line}% · ${line - pct}% to go` : `${gParts(k, g).filter(p => pCount(k, g, p) < pTimes(p)).length} to go`}</div>
     </div>`;
   }
 
@@ -1567,6 +1608,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     renderDayNav();
     const box = $("#tab-goals"), k = state.cur, t = todayKey(), gs = goalsList();
     if (state.goalEdit) return renderGoalEdit();
+    if (state.goalPlan) return renderPlan();
     const gd = goalDay(k), yest = shift(t, -1), since = goalsSince();
     const missed = k === t && yest >= since && !goalDay(yest).counts && !gd.counts;
     const left = lowLeft(k);
@@ -1589,11 +1631,44 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
           return `<span class="${f ? "f" : c ? (low ? "low" : "on") : ""}${x === k ? " cur" : ""}"><i>${c ? "✓" : ""}</i>${fmt(x, { weekday: "short" }).slice(0, 2)}</span>`; }).join("")}</div>
         <div class="note">Missed days never take anything away. They just don't add.</div>
       </div>
-      <div class="card"><h3>Last 30 days</h3>${gs.map(g => { const ks = lastN(30), hit = ks.filter(x => gMet(x, g)).length;
-        const avgP = Math.round(ks.reduce((a, x) => a + gPct(x, g), 0) / 30);
+      <div class="card"><h3>Last 30 days</h3>${gs.map(g => { const ks = lastN(30).filter(x => x >= since), hit = ks.filter(x => gMet(x, g)).length;
+        const avgP = Math.round(ks.reduce((a, x) => a + gPct(x, g), 0) / Math.max(1, ks.length));
         return `<div class="gstat"><b>${esc(g.em || "")} ${esc(g.name)}</b><span class="note num">counted ${hit} day${hit === 1 ? "" : "s"}${gSimple(g) ? "" : ` · ${avgP}% average`}</span></div>`; }).join("")}</div>`;
     tickTimer();
   }
+
+  // ----- workout plan -----
+  function renderPlan() {
+    const plan = workoutPlan(), order = [1, 2, 3, 4, 5, 6, 0], t = fromKey(todayKey()).getDay();
+    const apps = fitApps().map(a => a.name);
+    const slot = (s, title) => { const P = plan[s]; return `<div class="card gedit">
+      <div class="card-head"><h2>${SLOT_EMOJI[s]} ${title}</h2>
+        <label class="gedit-line">App <select class="field" data-gp="app" data-s="${s}">${[...new Set([...apps, P.app])].map(a => `<option${a === P.app ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></label></div>
+      ${order.map(i => { const c = P.days[i] || rest(); return `<div class="gedit-step${i === t ? " today" : ""}">
+        <div class="gedit-row"><b class="gday">${DAY_NAMES[i]}</b>
+          ${c.rest ? `<span class="note" style="flex:1">Rest 💤</span>` : `<input class="field" data-gp="what" data-s="${s}" data-d="${i}" value="${esc(c.what || "")}" placeholder="What to do" aria-label="${DAY_NAMES[i]} workout">
+          <input class="field num gmins" type="number" inputmode="numeric" min="0" max="240" data-gp="mins" data-s="${s}" data-d="${i}" value="${c.mins || ""}" placeholder="min" aria-label="Minutes">`}
+          <button class="gmini-btn" data-gprest="${s}:${i}">${c.rest ? "Add workout" : "Rest"}</button></div>
+        ${c.rest ? "" : `<input class="field glink" type="url" inputmode="url" data-gp="url" data-s="${s}" data-d="${i}" value="${esc(c.url || "")}" placeholder="Video link (optional; otherwise it opens ${esc(P.app)})" aria-label="${DAY_NAMES[i]} video link">`}
+      </div>`; }).join("")}
+      <div class="card-head"><span class="note">Ready for more? Add 5 minutes to every ${title.toLowerCase()} workout.</span><button class="btn ghost" data-gpmore="${s}">+5 min</button></div>
+    </div>`; };
+    $("#tab-goals").innerHTML = `
+      <div class="card-head"><h2>Workout plan</h2><button class="btn" data-gplan="0">Done</button></div>
+      <div class="note">Plan once, then each day just press play. Starting gentle on purpose: short sessions and rest days while you ease back in. To link a specific class, copy its link in the app (if it has a share button) and paste it here.</div>
+      ${slot("am", "Morning")}${slot("pm", "Evening")}`;
+  }
+  document.addEventListener("change", e => {
+    const el = e.target, f = el.dataset.gp; if (!f) return;
+    const P = planForEdit()[el.dataset.s]; if (!P) return;
+    const v = el.value.trim();
+    if (f === "app") P.app = v;
+    else { const c = P.days[+el.dataset.d] = P.days[+el.dataset.d] || {};
+      if (f === "what") c.what = v;
+      else if (f === "mins") { const m = Math.round(+v || 0); if (m > 0) c.mins = Math.min(240, m); else delete c.mins; }
+      else if (f === "url") { if (v) c.url = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : "https://" + v; else delete c.url; } }
+    saveConfig();
+  });
 
   // ----- editing -----
   function renderGoalEdit() {
@@ -1691,8 +1766,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (d.gstep) { const [gi, pi] = d.gstep.split(":"), g = gFind(gi); return goalStep(state.cur, g, pFind(g, pi)); }
     if (d.gtimer) {
       const [g, p] = d.gtimer.split(":"), step = pFind(gFind(g), p);
-      gTimer.set({ g, p, k: state.cur, end: Date.now() + step.mins * 60000 });
-      toast(`${step.mins}-minute timer started. It checks itself off when it's done.`); return renderGoals();
+      const mins = pMins(state.cur, step);
+      gTimer.set({ g, p, k: state.cur, end: Date.now() + mins * 60000 });
+      toast(`${mins}-minute timer started. It checks itself off when it's done.`); return renderGoals();
     }
     if (d.gtimerDone) return finishTimer();
     if (d.gtimerStop) { gTimer.set(null); clearInterval(tickTimer.iv); return renderGoals(); }
@@ -1705,6 +1781,11 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       if (!was && goalDay(state.cur).counts) toast("Low-battery day. It counts ✓");
       return;
     }
+    if (d.gplan) { state.goalPlan = d.gplan === "1"; window.scrollTo(0, 0); return renderGoals(); }
+    if (d.gprest) { const [sl, i] = d.gprest.split(":"), P = planForEdit()[sl], c = P.days[+i] || {};
+      P.days[+i] = c.rest ? { what: sl === "am" ? "Beginner Pilates" : "Easy low-impact class", mins: 15 } : { ...c, rest: true }; if (!P.days[+i].rest) delete P.days[+i].rest;
+      saveConfig(); return renderPlan(); }
+    if (d.gpmore) { const P = planForEdit()[d.gpmore]; P.days.forEach(c => { if (c && !c.rest) c.mins = Math.min(240, (c.mins || 0) + 5); }); saveConfig(); toast("Added 5 minutes to each workout"); return renderPlan(); }
     if (d.gedit) { state.goalEdit = d.gedit === "1"; state.confirm = null; window.scrollTo(0, 0); return renderGoals(); }
     if (d.gadd) { goalsForEdit().push({ id: "g-" + uid(), em: "⭐", name: "New goal", countsAt: 100, parts: [{ id: uid(), label: "What to do" }] }); saveGoals(); return renderGoalEdit(); }
     if (d.gaddstep) {
@@ -1734,7 +1815,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   function showTab(t) {
     const tabs = ["home", "today", "habits", "goals", "trends", "week", "money", "appts", "notes", "path"];
     if (!tabs.includes(t)) t = "home";
-    if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; state.goalEdit = false; }
+    if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; state.goalEdit = false; state.goalPlan = false; }
     state.tab = t;
     tabs.forEach(x => { $("#tab-" + x).hidden = x !== t; });
     $("#backbar").hidden = t === "home";
