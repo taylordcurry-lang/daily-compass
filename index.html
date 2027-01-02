@@ -1327,12 +1327,11 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     { id: "goals", name: "Goals" },
     { id: "money", name: "Finances" },
     { id: "appts", name: "Appointments" },
-    { id: "path", name: "Learning path" },
-    // The vault lives on the PC, so on the phone this hands off to Obsidian's own app (synced by Obsidian Sync).
-    { id: "notes", name: "Obsidian" },
-    { id: "week", name: "My week" },
-    { id: "trends", name: "Trends" }
+    { id: "week", name: "My week" }
   ];
+  // Taken off Home on request. Their code and data stay, so adding one back here restores it:
+  //   { id: "path", name: "Learning path" }, { id: "notes", name: "Obsidian" }, { id: "trends", name: "Trends" }
+  const HIDDEN_SECTIONS = ["path", "notes", "trends"];
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const SECTION_ICONS = {
     today: svg(`<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>`),
@@ -1892,7 +1891,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   // ---------- sections ----------
   function showTab(t) {
     const tabs = ["home", "today", "habits", "goals", "trends", "week", "money", "appts", "notes", "path"];
-    if (!tabs.includes(t)) t = "home";
+    if (!tabs.includes(t) || HIDDEN_SECTIONS.includes(t)) t = "home";
     if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; state.goalEdit = false; state.goalPlan = false; state.swapOpen = null; state.goalMore = null; }
     state.tab = t;
     tabs.forEach(x => { $("#tab-" + x).hidden = x !== t; });
