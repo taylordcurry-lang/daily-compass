@@ -372,6 +372,63 @@ label.btn { cursor: pointer; display: inline-block; }
 .tray .tmain b { font-weight: 800; }
 .tray .tmain small { color: var(--muted); font-size: .84rem; }
 .tray form { flex-basis: 100%; }
+/* Goals: each goal is a card with a progress bar and its steps as compact chips. */
+.homebtn.goals { --tint: var(--good-soft); --strong: var(--good); }
+.gmini { display: grid; gap: 6px; width: 100%; text-align: left; border: 0; background: var(--surface); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow); }
+.gmini.done { box-shadow: 0 0 0 2px var(--good-soft), var(--shadow); }
+.gmini-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gmini-h b { font-family: var(--display); font-size: 1.15rem; font-weight: 600; }
+.gmini-h span { color: var(--accent); font-weight: 800; font-size: .9rem; }
+.gmini-list { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700; font-size: .92rem; color: var(--muted); }
+.gmini-list .on { color: var(--good); }
+.gmini-list b { color: var(--ink); }
+.gcard { background: var(--surface); border-radius: 22px; padding: 14px 16px; display: grid; gap: 10px; box-shadow: var(--shadow); }
+.gcard.met { box-shadow: 0 0 0 2px var(--good), var(--shadow); }
+.ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gname { font-family: var(--display); font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+.gpct { font-weight: 800; color: var(--accent); font-size: 1.05rem; }
+.gcard.met .gpct { color: var(--good); }
+.gbar { position: relative; height: 10px; border-radius: 99px; background: var(--surface-2); }
+.gbar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--accent); transition: width .3s; }
+.gcard.met .gbar i { background: var(--good); }
+.gbar span { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); opacity: .45; }
+.gsteps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gstep { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.gchip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 12px; font-weight: 800; font-size: .9rem; min-height: 38px; }
+.gchip small { font-weight: 700; opacity: .7; margin-left: 3px; }
+.gchip[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: var(--surface); }
+.gchip[aria-pressed="true"]::before { content: "✓ "; }
+.gchip.later { opacity: .6; }
+.gpips { letter-spacing: 1px; }
+.gmini-btn { border: 0; background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 6px 10px; font-weight: 800; font-size: .8rem; text-decoration: none; white-space: nowrap; }
+.gtimer { display: inline-flex; align-items: center; gap: 6px; background: var(--am); border-radius: 99px; padding: 3px 4px 3px 12px; }
+.gtimer b { font-size: 1rem; min-width: 3.2em; }
+.gcard.solo { padding: 10px 14px; }
+.gsolo { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none; padding: 2px 0; min-height: 44px; flex-wrap: wrap; }
+.gsolo small { color: var(--muted); font-weight: 700; flex-basis: 100%; padding-left: 46px; margin-top: -8px; }
+.gbox { width: 32px; height: 32px; flex: none; border-radius: 10px; border: 2.5px solid var(--line); display: grid; place-items: center; font-weight: 900; color: var(--surface); }
+.gsolo[aria-pressed="true"] .gbox { background: var(--good); border-color: var(--good); }
+.gwin { background: var(--good-soft); color: var(--good); border-radius: 18px; padding: 12px 16px; font-weight: 800; text-align: center; }
+.linkbtn.glow { justify-self: center; }
+.gweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.gweek span { display: grid; justify-items: center; gap: 3px; }
+.gweek i { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-style: normal; color: var(--surface); font-weight: 900; }
+.gweek .on i { background: var(--good); }
+.gweek .low i { background: var(--pm-strong); }
+.gweek .f i { background: transparent; border: 2px dashed var(--line); }
+.gweek .cur i { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.gstat { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gedit { gap: 10px; }
+.gedit-row { display: flex; gap: 8px; align-items: center; }
+.gedit-step { display: grid; gap: 6px; padding: 10px 0; border-top: 1.5px dashed var(--line); }
+.gedit-opts { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.gedit-opts label { display: inline-flex; align-items: center; gap: 5px; }
+.gedit-opts label.wide { flex-basis: 100%; }
+.gedit-opts .field { padding: 6px 8px; width: auto; }
+.gedit-opts input[type=number] { width: 58px; }
+.gedit-opts .wide .field { flex: 1; }
+.gedit-line { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; }
+.gedit-line .field { width: auto; padding: 6px 10px; }
 footer { font-size: .82rem; color: var(--muted); text-align: center; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -405,12 +462,16 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     <div id="trayBanner" hidden></div>
     <div id="apptBanner" hidden></div>
     <div id="billBanner" hidden></div>
+    <div id="goalsMini"></div>
     <div id="panel"></div>
     <div id="bonus"></div>
   </section>
 
   <!-- HABITS: rendered by renderHabits() -->
   <section id="tab-habits" hidden style="display:grid;gap:14px"></section>
+
+  <!-- GOALS: rendered by renderGoals() -->
+  <section id="tab-goals" hidden style="display:grid;gap:12px"></section>
 
   <!-- TRENDS -->
   <section id="tab-trends" hidden style="display:grid;gap:16px">
@@ -695,8 +756,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     $("#dayLabel").textContent = state.cur === t ? "Today" : state.cur === shift(t, -1) ? "Yesterday" : fmt(state.cur, { weekday: "long" });
     $("#dayDate").textContent = fmt(state.cur, { month: "short", day: "numeric" });
     $("#nextDay").disabled = state.cur >= t;
-    $("#daynav").hidden = state.tab !== "today" && state.tab !== "habits";
-    $("#sectionTitle").hidden = state.tab === "today" || state.tab === "habits";
+    $("#daynav").hidden = !["today", "habits", "goals"].includes(state.tab) || (state.tab === "goals" && state.goalEdit);
+    $("#sectionTitle").hidden = ["today", "habits", "goals"].includes(state.tab);
   }
 
   function habitRow(h, d, next) {
@@ -751,7 +812,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const msg = !slots.length ? "No habits yet. Add some on Habits with Edit." : !due ? "All skipped today. Rest counts too ✿" : done === due ? "Every routine done. Go you ✿" : `${due - done} to go`;
     return { slots, done, due, pct, msg };
   }
-  function renderPanel() {
+  function renderPanel() { renderPanelInner(); renderGoalsMini(); }
+  function renderPanelInner() {
     const k = state.cur, d = day(k), now = k === todayKey() ? slotNow() : null, { slots, done, due, pct, msg } = dayTotals(k);
     const row = ([s, label]) => {
       const n = slotDue(s, k), c = slotDone(s, k), p = n ? Math.round(c / n * 100) : 100, next = slotHabits(s).find(h => !d.habits[h.id] && !isSkipped(d, h.id));
@@ -1248,6 +1310,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   const SECTIONS = [
     { id: "today", name: "Today" },
     { id: "habits", name: "Habits" },
+    { id: "goals", name: "Goals" },
     { id: "money", name: "Finances" },
     { id: "appts", name: "Appointments" },
     { id: "path", name: "Learning path" },
@@ -1259,6 +1322,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const SECTION_ICONS = {
     today: svg(`<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>`),
+    goals: svg(`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>`),
     habits: svg(`<path d="M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17M12.5 7h7.5M12.5 13h7.5M12.5 19h7.5"/>`),
     money: svg(`<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>`),
     appts: svg(`<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14h3"/>`),
@@ -1290,6 +1354,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         return [next ? `Next: ${next.title}, ${shortDay(next.date)}` : "Nothing coming up", review ? `${review} to review` : ""].filter(Boolean).join(" · ");
       }
       if (id === "week") { const w = weekData(); return `${w.logged.length} of 7 days checked in${w.habitPct !== null ? ` · ${w.habitPct}% of habits` : ""}`; }
+      if (id === "goals") return goalsStatus();
       if (id === "trends") return "Sleep, steps, mood, and habits over 30 days";
       if (id === "path") return `Stage ${PATH_STAGE} of ${PATH.length} · ${PATH[PATH_STAGE - 1].title}`;
       if (id === "notes") { const n = state.vault?.folders?.length; return n ? `${n} folder${n === 1 ? "" : "s"} from your vault` : "Your Obsidian notes"; }
@@ -1366,17 +1431,316 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         <div class="note">Check these off under Bonus on Today. They count toward your growth here and never against you.</div></div>`;
   }
 
+  // ---------- GOALS ----------
+  // A goal is made of steps. Each step has a share of the goal and how many times a day it happens;
+  // the goal counts for the day once its progress reaches countsAt (percent). A one-step goal is a plain check.
+  // Steps can point at a habit or a bonus item, so checking it here or there is the same check.
+  // The list lives in config.goals once edited; until then everyone uses DEFAULT_GOALS (fixed ids, so the PC and
+  // phone agree on what was checked). Day progress is day.goals[goalId][stepId]; day.goalsLow marks a low-battery day.
+  const DEFAULT_GOALS = [
+    { id: "g-spanish", em: "🇪🇸", name: "Learn Spanish", countsAt: 60, parts: [
+      { id: "palteca", label: "Palteca", bonus: "x-spanish" },
+      { id: "dreaming", label: "Dreaming Spanish", mins: 30, url: "https://www.dreamingspanish.com" },
+      { id: "speak", label: "Speak out loud" },
+      { id: "journal", label: "Journal in Spanish" },
+      { id: "lesson", label: "Book or take a lesson" }] },
+    { id: "g-workout", em: "💪", name: "Work out", countsAt: 100, parts: [
+      { id: "am", label: "Morning workout", habit: "am-workout", slot: "am" },
+      { id: "pm", label: "Evening workout", habit: "pm-workout", slot: "pm" }] },
+    { id: "g-steps", em: "👟", name: "10k steps", countsAt: 100, parts: [{ id: "steps", label: "10,000 steps", habit: "steps", slot: "pm" }] }
+  ];
+  const MAX_GOALS = 6, MAX_GOAL_STEPS = 8, LOW_PER_WEEK = 1;
+  const goalsList = () => state.config.goals || DEFAULT_GOALS;
+  // Editing copies the defaults into config the first time, then saves like any other setting.
+  function goalsForEdit() { if (!state.config.goals) state.config.goals = structuredClone(DEFAULT_GOALS); return state.config.goals; }
+  const saveGoals = () => { saveConfig(); };
+  const gFind = id => goalsList().find(g => g.id === id);
+  const pFind = (g, id) => g && g.parts.find(p => p.id === id);
+
+  const linkedHabit = p => p.habit && state.config.habits.find(h => h.id === p.habit);
+  const linkedBonus = p => p.bonus && bonusList().find(b => b.id === p.bonus);
+  const pTimes = p => linkedHabit(p) || linkedBonus(p) ? 1 : Math.max(1, p.times || 1);
+  const pShare = p => p.share === undefined ? 1 : Math.max(0, +p.share || 0);
+  const pUrl = p => p.url || linkedBonus(p)?.url || "";
+  const gShareSum = g => g.parts.reduce((a, p) => a + pShare(p), 0) || 1;
+  const gSharePct = (g, p) => Math.round(pShare(p) / gShareSum(g) * 100);
+  const gSimple = g => g.parts.length === 1;
+  const gLine = g => gSimple(g) ? 100 : Math.max(10, Math.min(100, g.countsAt || 100));
+  function pCount(k, g, p) {
+    const d = day(k);
+    if (linkedHabit(p)) return d.habits?.[p.habit] ? 1 : 0;
+    if (linkedBonus(p)) return d.bonus?.[p.bonus] ? 1 : 0;
+    return d.goals?.[g.id]?.[p.id] || 0;
+  }
+  function gPct(k, g) {
+    const v = g.parts.reduce((a, p) => a + pShare(p) * Math.min(pCount(k, g, p), pTimes(p)) / pTimes(p), 0);
+    return Math.round(v / gShareSum(g) * 100);
+  }
+  const gMet = (k, g) => gPct(k, g) >= gLine(g);
+  // A day counts when every goal reached its line, or on a low-battery day when any one goal did.
+  function goalDay(k) {
+    const gs = goalsList(), met = gs.filter(g => gMet(k, g)).length, low = !!day(k).goalsLow && gs.length > 1;
+    return { met, total: gs.length, low, counts: gs.length > 0 && (low ? met >= 1 : met === gs.length) };
+  }
+  const goalsCounted = () => Object.keys(state.days).filter(k => k <= todayKey() && goalDay(k).counts).length;
+  const monday = k => shift(k, -((fromKey(k).getDay() + 6) % 7));
+  function lowLeft(k) {
+    const m = monday(k); let used = 0;
+    for (let i = 0; i < 7; i++) { const x = shift(m, i); if (x !== k && day(x).goalsLow) used++; }
+    return Math.max(0, LOW_PER_WEEK - used);
+  }
+  // The first day Goals was opened on this device, so the "yesterday slipped" note doesn't greet a brand-new list.
+  const goalsSince = () => { try { let s = localStorage.getItem("dc:goalsSince"); if (!s) { s = todayKey(); localStorage.setItem("dc:goalsSince", s); } return s; } catch { return todayKey(); } };
+  const SLOT_EMOJI = { am: "☀️", pm: "🌙" };
+  const slotLater = p => { const hr = new Date().getHours(); return p.slot === "pm" && hr < 14 ? "tonight" : p.slot === "am" && hr >= 14 ? "morning" : ""; };
+
+  // Timer: one at a time, kept in localStorage so it survives closing the app. When time is up the step is checked off.
+  const gTimer = { get() { try { return JSON.parse(localStorage.getItem("dc:goalTimer") || "null"); } catch { return null; } },
+    set(t) { try { t ? localStorage.setItem("dc:goalTimer", JSON.stringify(t)) : localStorage.removeItem("dc:goalTimer"); } catch {} } };
+  // After opening an app from a step, ask about it when you come back.
+  let goalAsk = null;
+
+  function goalText(k, g) {
+    const pct = gPct(k, g);
+    if (gSimple(g)) { const p = g.parts[0], n = Math.min(pCount(k, g, p), pTimes(p)); return pTimes(p) > 1 ? `${n}/${pTimes(p)}` : n ? "✓" : ""; }
+    if (gLine(g) === 100 && g.parts.every(p => pShare(p) === pShare(g.parts[0]) && pTimes(p) === 1)) return `${g.parts.filter(p => pCount(k, g, p)).length}/${g.parts.length}`;
+    return `${pct}%`;
+  }
+  function goalsStatus() {
+    const g = goalDay(todayKey()), n = goalsCounted();
+    return `${g.met} of ${g.total} goals today · ${n} day${n === 1 ? "" : "s"} counted`;
+  }
+
+  // A one-line summary on Today that opens Goals.
+  function renderGoalsMini() {
+    const box = $("#goalsMini"); if (!box) return;
+    const k = state.cur, gs = goalsList(), gd = goalDay(k);
+    box.innerHTML = gs.length ? `<button class="gmini${gd.counts ? " done" : ""}" data-tab="goals">
+      <span class="gmini-h"><b>Goals</b><span>${gd.counts ? "All counted ✓" : `${gd.met} of ${gd.total}`} ›</span></span>
+      <span class="gmini-list">${gs.map(g => { const t = goalText(k, g); return `<span class="${gMet(k, g) ? "on" : ""}">${esc(g.em || "")} ${esc(g.name)}${t && t !== "✓" ? ` <b class="num">${t}</b>` : gMet(k, g) ? " ✓" : ""}</span>`; }).join("")}</span>
+    </button>` : "";
+  }
+
+  // The timer button and app links beside a step, or the running timer.
+  function stepExtras(k, g, p) {
+    const full = pCount(k, g, p) >= pTimes(p), t = gTimer.get(), running = t && t.k === k && t.g === g.id && t.p === p.id;
+    if (running) return `<span class="gtimer"><b class="num" id="gtimerLeft">--:--</b><button class="gmini-btn" data-gtimer-done="1">Done early</button><button class="gmini-btn" data-gtimer-stop="1">Stop</button></span>`;
+    if (full) return "";
+    const url = pUrl(p), fit = linkedHabit(p)?.fitness && !slotLater(p) ? fitApps() : [];
+    return [
+      p.mins ? `<button class="gmini-btn" data-gtimer="${g.id}:${p.id}" aria-label="Start a ${p.mins}-minute timer for ${esc(p.label)}">▶ ${p.mins}m</button>` : "",
+      url ? `<a class="gmini-btn" href="${esc(url)}" target="_blank" rel="noopener" data-gopen="${g.id}:${p.id}">Open ↗</a>` : "",
+      ...fit.map(a => `<a class="gmini-btn" href="${esc(a.url)}" target="_blank" rel="noopener" data-gopen="${g.id}:${p.id}">${esc(a.name)} ↗</a>`)
+    ].join("");
+  }
+  function stepChip(k, g, p) {
+    const n = pCount(k, g, p), T = pTimes(p), full = n >= T, later = !full && slotLater(p);
+    const pips = T > 1 ? ` <span class="gpips" aria-hidden="true">${"●".repeat(Math.min(n, T))}${"○".repeat(Math.max(0, T - n))}</span>` : "";
+    const share = gSimple(g) || /\//.test(goalText(k, g)) ? "" : `<small>${gSharePct(g, p)}%</small>`;
+    return `<span class="gstep">
+      <button class="gchip${later ? " later" : ""}" data-gstep="${g.id}:${p.id}" aria-pressed="${full}">${p.slot && SLOT_EMOJI[p.slot] ? `<span aria-hidden="true">${SLOT_EMOJI[p.slot]}</span> ` : ""}${esc(p.label)}${pips}${share}${later ? ` <small>${later}</small>` : ""}</button>
+      ${stepExtras(k, g, p)}
+    </span>`;
+  }
+  // Steps for now come first: evening steps move to the end in the morning, and morning ones at night.
+  const stepOrder = g => { const lat = p => slotLater(p) ? 1 : 0; return g.parts.slice().sort((a, b) => lat(a) - lat(b)); };
+
+  function goalCard(k, g) {
+    const pct = gPct(k, g), met = pct >= gLine(g), line = gLine(g);
+    if (gSimple(g) && pTimes(g.parts[0]) === 1) {
+      const p = g.parts[0];
+      return `<div class="gcard solo${met ? " met" : ""}">
+        <button class="gsolo" data-gstep="${g.id}:${p.id}" aria-pressed="${met}"><span class="gbox">${met ? "✓" : ""}</span>
+          <span class="gname">${esc(g.em || "")} ${esc(g.name)}</span>${p.label !== g.name ? `<small>${esc(p.label)}</small>` : ""}</button>
+        ${stepExtras(k, g, p) ? `<div class="gsteps">${stepExtras(k, g, p)}</div>` : ""}
+      </div>`;
+    }
+    return `<div class="gcard${met ? " met" : ""}">
+      <div class="ghead"><span class="gname">${esc(g.em || "")} ${esc(g.name)}</span><span class="gpct num">${goalText(k, g)}</span></div>
+      <div class="gbar" title="Counts at ${line}%"><i style="width:${pct}%"></i>${line < 100 ? `<span style="left:${line}%"></span>` : ""}</div>
+      <div class="gsteps">${stepOrder(g).map(p => stepChip(k, g, p)).join("")}</div>
+      <div class="note">${pct >= 100 ? "Every step done 🎉" : met ? `Counts for ${k === todayKey() ? "today" : "this day"}. The rest is extra.` : line < 100 ? `Counts at ${line}% · ${line - pct}% to go` : `${g.parts.length - g.parts.filter(p => pCount(k, g, p) >= pTimes(p)).length} to go`}</div>
+    </div>`;
+  }
+
+  function renderGoals() {
+    renderDayNav();
+    const box = $("#tab-goals"), k = state.cur, t = todayKey(), gs = goalsList();
+    if (state.goalEdit) return renderGoalEdit();
+    const gd = goalDay(k), yest = shift(t, -1), since = goalsSince();
+    const missed = k === t && yest >= since && !goalDay(yest).counts && !gd.counts;
+    const left = lowLeft(k);
+    const m = monday(t), week = Array.from({ length: 7 }, (_, i) => shift(m, i));
+    const thisWeek = week.filter(x => x <= t && goalDay(x).counts).length, total = goalsCounted();
+    const ask = goalAsk && gFind(goalAsk.g) && pFind(gFind(goalAsk.g), goalAsk.p);
+    box.innerHTML = `
+      <div class="card-head"><h2>Goals</h2><button class="linkbtn" data-gedit="1">Edit goals</button></div>
+      ${ask && pCount(goalAsk.k, gFind(goalAsk.g), ask) < pTimes(ask) ? `<div class="banner"><div class="banner-head"><h3>Back from ${esc(ask.label)}?</h3></div>
+        <div class="coach-btns"><button class="btn" data-gask="yes">Check it off</button><button class="btn ghost" data-gask="no">Not yet</button></div></div>` : ""}
+      ${missed ? `<div class="banner"><div class="banner-head"><h3>Yesterday slipped. That's okay.</h3></div>
+        <div class="note">Nothing resets. The one rule: don't miss two in a row. Forgot to log it? Go back a day with ‹ above.</div></div>` : ""}
+      ${gs.map(g => goalCard(k, g)).join("")}
+      ${gd.counts ? `<div class="gwin">${gd.low ? "🔋 Low-battery day, and it counts." : k === t ? "Every goal counts today. Anything else is extra ✿" : "This day counts ✓"}</div>`
+        : gs.length > 1 ? (gd.low ? `<div class="banner"><div class="banner-head"><h3>🔋 Low-battery day</h3><button class="linkbtn" data-glow="1">Undo</button></div><div class="note">Finish any one goal and the day counts.</div></div>`
+          : left ? `<button class="linkbtn glow" data-glow="1">🔋 Running on empty? Use this week's low-battery day</button>` : `<div class="note" style="text-align:center">🔋 This week's low-battery day is used. It comes back Monday.</div>`) : ""}
+      <div class="card">
+        <div class="card-head"><h3>This week</h3><span class="note num">${total} day${total === 1 ? "" : "s"} counted · ${thisWeek} this week</span></div>
+        <div class="gweek">${week.map(x => { const f = x > t, c = !f && goalDay(x).counts, low = c && goalDay(x).low;
+          return `<span class="${f ? "f" : c ? (low ? "low" : "on") : ""}${x === k ? " cur" : ""}"><i>${c ? "✓" : ""}</i>${fmt(x, { weekday: "short" }).slice(0, 2)}</span>`; }).join("")}</div>
+        <div class="note">Missed days never take anything away. They just don't add.</div>
+      </div>
+      <div class="card"><h3>Last 30 days</h3>${gs.map(g => { const ks = lastN(30), hit = ks.filter(x => gMet(x, g)).length;
+        const avgP = Math.round(ks.reduce((a, x) => a + gPct(x, g), 0) / 30);
+        return `<div class="gstat"><b>${esc(g.em || "")} ${esc(g.name)}</b><span class="note num">counted ${hit} day${hit === 1 ? "" : "s"}${gSimple(g) ? "" : ` · ${avgP}% average`}</span></div>`; }).join("")}</div>`;
+    tickTimer();
+  }
+
+  // ----- editing -----
+  function renderGoalEdit() {
+    const gs = goalsForEdit(), opts = Array.from({ length: 10 }, (_, i) => (i + 1) * 10);
+    const habitOpts = h => `${h.slot === "am" ? "Morning " : h.slot === "pm" ? "Evening " : ""}${h.name}`;
+    $("#tab-goals").innerHTML = `
+      <div class="card-head"><h2>Edit goals</h2><button class="btn" data-gedit="0">Done</button></div>
+      <div class="note">Changes save as you go. A step's share is how much of the goal it's worth.</div>
+      ${gs.map(g => `<div class="card gedit">
+        <div class="gedit-row top"><input class="field" style="max-width:64px" data-ge="em" data-g="${g.id}" value="${esc(g.em || "")}" aria-label="Emoji" maxlength="8">
+          <input class="field" data-ge="name" data-g="${g.id}" value="${esc(g.name)}" aria-label="Goal name"></div>
+        ${g.parts.map(p => { const lh = linkedHabit(p), lb = linkedBonus(p); return `<div class="gedit-step">
+          <div class="gedit-row"><input class="field" data-ge="label" data-g="${g.id}" data-p="${p.id}" value="${esc(p.label)}" aria-label="Step">
+            ${g.parts.length > 1 ? `<button class="iconbtn" data-gdelstep="${g.id}:${p.id}" aria-label="Remove ${esc(p.label)}">✕</button>` : ""}</div>
+          <div class="gedit-opts">
+            ${g.parts.length > 1 ? `<label>Share <input class="field num" type="number" inputmode="numeric" min="0" max="100" data-ge="share" data-g="${g.id}" data-p="${p.id}" value="${p.share === undefined ? gSharePct(g, p) : p.share}">%</label>` : ""}
+            ${lh || lb ? "" : `<label>Times a day <input class="field num" type="number" inputmode="numeric" min="1" max="9" data-ge="times" data-g="${g.id}" data-p="${p.id}" value="${pTimes(p)}"></label>`}
+            <label>When <select class="field" data-ge="slot" data-g="${g.id}" data-p="${p.id}">${[["", "Any time"], ["am", "Morning"], ["pm", "Evening"]].map(([v, l]) => `<option value="${v}"${(p.slot || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+            <label>Timer <input class="field num" type="number" inputmode="numeric" min="0" max="240" placeholder="min" data-ge="mins" data-g="${g.id}" data-p="${p.id}" value="${p.mins || ""}"> min</label>
+            ${lb ? "" : `<label class="wide">App or site link <input class="field" type="url" inputmode="url" placeholder="https://…" data-ge="url" data-g="${g.id}" data-p="${p.id}" value="${esc(p.url || "")}"></label>`}
+          </div>
+          ${lh ? `<div class="note">Same check as “${esc(habitOpts(lh))}” in Habits.</div>` : lb ? `<div class="note">Same check as “${esc(lb.name)}” in Bonus on Today.</div>` : ""}
+        </div>`; }).join("")}
+        ${g.parts.length > 1 ? `<div class="note" data-gtotal="${g.id}">${shareNote(g.parts.some(x => x.share === undefined) ? 100 : g.parts.reduce((a, x) => a + pShare(x), 0))}</div>` : ""}
+        ${g.parts.length > 1 ? `<label class="gedit-line">Counts for the day at <select class="field" data-ge="countsAt" data-g="${g.id}">${opts.map(v => `<option value="${v}"${v === gLine(g) ? " selected" : ""}>${v}%</option>`).join("")}</select></label>` : ""}
+        <div class="card-head">${g.parts.length < MAX_GOAL_STEPS ? `<button class="btn ghost" data-gaddstep="${g.id}">+ Add a step</button>` : "<span></span>"}
+          <button class="linkbtn danger" data-gdel="${g.id}">${state.confirm === "goal:" + g.id ? "Tap again to remove" : "Remove goal"}</button></div>
+      </div>`).join("")}
+      ${gs.length < MAX_GOALS ? `<button class="btn ghost" data-gadd="1">+ Add a goal</button>` : `<div class="note">${MAX_GOALS} goals is the max. Fewer goals, more finishing.</div>`}`;
+  }
+  const shareNote = tot => `Shares add up to ${tot}%.${tot === 100 ? "" : " That's fine; they get scaled to fit 100%."}`;
+  document.addEventListener("change", e => {
+    const el = e.target, f = el.dataset.ge; if (!f) return;
+    const g = goalsForEdit().find(x => x.id === el.dataset.g); if (!g) return;
+    const p = el.dataset.p ? g.parts.find(x => x.id === el.dataset.p) : null, v = el.value.trim();
+    if (p) {
+      if (f === "label") { if (v) p.label = v; }
+      else if (f === "share") {
+        // The first edit turns the even split into real percents, so typing 40 leaves the others at 20.
+        if (g.parts.some(x => x.share === undefined)) { const pc = g.parts.map(x => gSharePct(g, x)); g.parts.forEach((x, i) => x.share = pc[i]); }
+        p.share = Math.max(0, Math.min(100, +v || 0));
+      }
+      else if (f === "times") p.times = Math.max(1, Math.min(9, Math.round(+v || 1)));
+      else if (f === "slot") { if (v) p.slot = v; else delete p.slot; }
+      else if (f === "mins") { const m = Math.round(+v || 0); if (m > 0) p.mins = Math.min(240, m); else delete p.mins; }
+      else if (f === "url") { if (v) p.url = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : "https://" + v; else delete p.url; }
+      if (g.parts.every(x => pShare(x) === 0)) g.parts.forEach(x => delete x.share);
+    } else if (f === "countsAt") g.countsAt = +v || 100;
+    else if (f === "name") { if (v) g.name = v; }
+    else if (f === "em") g.em = v;
+    saveGoals();
+    if (f === "share") { const tot = g.parts.reduce((a, x) => a + pShare(x), 0), n = $(`[data-gtotal="${g.id}"]`); if (n) n.textContent = shareNote(tot); }
+  });
+
+  // ----- timer -----
+  function finishTimer(msg) {
+    const t = gTimer.get(); if (!t) return;
+    gTimer.set(null);
+    const g = gFind(t.g), p = pFind(g, t.p);
+    if (g && p && pCount(t.k, g, p) < pTimes(p)) goalStep(t.k, g, p, msg);
+    else if (state.tab === "goals") renderGoals();
+  }
+  function tickTimer() {
+    clearInterval(tickTimer.iv);
+    const t = gTimer.get(); if (!t) return;
+    const upd = () => {
+      const left = t.end - Date.now();
+      if (left <= 0) { clearInterval(tickTimer.iv); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); return finishTimer("Time's up! Checked off ✓"); }
+      const el = $("#gtimerLeft"); if (el) el.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
+    };
+    upd(); tickTimer.iv = setInterval(upd, 1000);
+  }
+
+  // Checking a step, wherever it's stored.
+  function goalStep(k, g, p, note) {
+    const wasDay = goalDay(k).counts, wasMet = gMet(k, g), wasPct = gPct(k, g);
+    const d = touchDay(k);
+    if (linkedHabit(p)) { d.habits[p.habit] = !d.habits[p.habit]; if (d.skipped) delete d.skipped[p.habit]; }
+    else if (linkedBonus(p)) { d.bonus = d.bonus || {}; d.bonus[p.bonus] ? delete d.bonus[p.bonus] : (d.bonus[p.bonus] = true); }
+    else { d.goals = d.goals || {}; const gg = d.goals[g.id] = d.goals[g.id] || {}; const n = gg[p.id] || 0; gg[p.id] = n >= pTimes(p) ? 0 : n + 1; if (!gg[p.id]) delete gg[p.id]; }
+    commitDay(k);
+    if (state.tab === "goals") renderGoals(); else if (state.tab === "today") renderToday(); else if (state.tab === "habits") renderHabits();
+    const btn = document.querySelector(`[data-gstep="${g.id}:${p.id}"]`);
+    if (!wasDay && goalDay(k).counts) { burst(btn); toast(k === todayKey() ? "Every goal counts today 🎉" : "That day counts now ✓"); }
+    else if (!gSimple(g) && wasPct < 100 && gPct(k, g) >= 100) { burst(btn); toast(`${g.name}: 100%! 🎉`); }
+    else if (!wasMet && gMet(k, g)) { burst(btn); toast(`${g.name} counts ✓`); }
+    else if (note) toast(note);
+  }
+
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[data-gopen]");
+    if (a) { const [g, p] = a.dataset.gopen.split(":"); goalAsk = { g, p, k: state.cur, at: Date.now() }; return; }
+    const el = e.target.closest("button"); if (!el) return;
+    const d = el.dataset;
+    if (d.gstep) { const [gi, pi] = d.gstep.split(":"), g = gFind(gi); return goalStep(state.cur, g, pFind(g, pi)); }
+    if (d.gtimer) {
+      const [g, p] = d.gtimer.split(":"), step = pFind(gFind(g), p);
+      gTimer.set({ g, p, k: state.cur, end: Date.now() + step.mins * 60000 });
+      toast(`${step.mins}-minute timer started. It checks itself off when it's done.`); return renderGoals();
+    }
+    if (d.gtimerDone) return finishTimer();
+    if (d.gtimerStop) { gTimer.set(null); clearInterval(tickTimer.iv); return renderGoals(); }
+    if (d.gask) { const ask = goalAsk; goalAsk = null; if (d.gask === "yes" && ask) { const g = gFind(ask.g); return goalStep(ask.k, g, pFind(g, ask.p)); } return renderGoals(); }
+    if (d.glow) {
+      const day0 = touchDay(state.cur);
+      if (!day0.goalsLow && lowLeft(state.cur) < 1) return;
+      const was = goalDay(state.cur).counts;
+      day0.goalsLow ? delete day0.goalsLow : (day0.goalsLow = true); commitDay(state.cur); renderGoals();
+      if (!was && goalDay(state.cur).counts) toast("Low-battery day. It counts ✓");
+      return;
+    }
+    if (d.gedit) { state.goalEdit = d.gedit === "1"; state.confirm = null; window.scrollTo(0, 0); return renderGoals(); }
+    if (d.gadd) { goalsForEdit().push({ id: "g-" + uid(), em: "⭐", name: "New goal", countsAt: 100, parts: [{ id: uid(), label: "What to do" }] }); saveGoals(); return renderGoalEdit(); }
+    if (d.gaddstep) {
+      const g = goalsForEdit().find(x => x.id === d.gaddstep);
+      // A new step gets an even share: reset shares to equal so the percentages stay easy to read.
+      g.parts.forEach(p => delete p.share); g.parts.push({ id: uid(), label: "Another step" }); saveGoals(); renderGoalEdit();
+      const ins = $$(`[data-ge="label"][data-g="${g.id}"]`); ins.at(-1)?.select(); return;
+    }
+    if (d.gdelstep) { const [gi, pi] = d.gdelstep.split(":"), g = goalsForEdit().find(x => x.id === gi); g.parts = g.parts.filter(p => p.id !== pi); saveGoals(); return renderGoalEdit(); }
+    if (d.gdel) {
+      if (state.confirm !== "goal:" + d.gdel) { state.confirm = "goal:" + d.gdel; return renderGoalEdit(); }
+      state.confirm = null; state.config.goals = goalsForEdit().filter(g => g.id !== d.gdel); saveGoals(); return renderGoalEdit();
+    }
+  });
+  // A timer that runs out while you're on another screen still checks itself off.
+  setInterval(() => { const t = gTimer.get(); if (t && t.end <= Date.now() && !document.hidden) finishTimer("Time's up! Checked off ✓"); }, 15000);
+  // Back in the app: finish a timer that ran out while it was closed, and ask about the app you opened.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const t = gTimer.get();
+    if (t && t.end <= Date.now()) return finishTimer("Time's up! Checked off ✓");
+    if (goalAsk && Date.now() - goalAsk.at > 3 * 3600e3) goalAsk = null;
+    if (state.tab === "goals" && !state.goalEdit) renderGoals();
+  });
+
   // ---------- sections ----------
   function showTab(t) {
-    const tabs = ["home", "today", "habits", "trends", "week", "money", "appts", "notes", "path"];
+    const tabs = ["home", "today", "habits", "goals", "trends", "week", "money", "appts", "notes", "path"];
     if (!tabs.includes(t)) t = "home";
-    if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; }
+    if (t !== state.tab) { state.confirm = null; window.scrollTo(0, 0); state.editing = false; state.goalEdit = false; }
     state.tab = t;
     tabs.forEach(x => { $("#tab-" + x).hidden = x !== t; });
     $("#backbar").hidden = t === "home";
     $("#sectionTitle").textContent = SECTIONS.find(s => s.id === t)?.name || "";
     renderDayNav();
-    ({ home: renderHome, today: renderToday, habits: renderHabits, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
+    ({ home: renderHome, today: renderToday, habits: renderHabits, goals: renderGoals, trends: renderTrends, week: renderWeek, money: renderMoney, appts: renderAppts, notes: renderNotes, path: renderPath })[t]();
   }
 
   // ---------- OBSIDIAN ----------
@@ -1495,8 +1859,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (el.dataset.trayEdit) { state.trayEdit = !state.trayEdit; return renderTrayBanner(); }
     if (el.id === "addApptBtn") { state.apptForm = "new"; renderAppts(); return $("#af-title")?.focus(); }
     switch (el.id) {
-      case "prevDay": state.cur = shift(state.cur, -1); return state.tab === "habits" ? renderHabits() : renderToday();
-      case "nextDay": if (state.cur < todayKey()) state.cur = shift(state.cur, 1); return state.tab === "habits" ? renderHabits() : renderToday();
+      case "prevDay": state.cur = shift(state.cur, -1); renderDayNav(); return state.tab === "habits" ? renderHabits() : state.tab === "goals" ? renderGoals() : renderToday();
+      case "nextDay": if (state.cur < todayKey()) state.cur = shift(state.cur, 1); renderDayNav(); return state.tab === "habits" ? renderHabits() : state.tab === "goals" ? renderGoals() : renderToday();
       case "editBtn": state.editing = !state.editing; return habitsRefresh();
       case "exportBtn": return exportBackup();
       case "syncNowBtn": return sync?.now();
@@ -1629,6 +1993,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     setSaved(true);
     showTab(state.tab);
     startSync();
+    if (gTimer.get()?.end <= Date.now()) finishTimer("Time's up! Checked off ✓"); // ran out while the app was closed
   })();
   $("#syncInput").addEventListener("input", e => e.target.setCustomValidity(""));
   // Works offline once installed; ask the browser not to clear our data when space runs low.
