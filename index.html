@@ -809,7 +809,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (fields.includes("energy")) parts.push(scale("energy", "Energy", "1 drained · 5 charged"));
     if (fields.includes("steps")) {
       const pct = isNum(d.steps) ? Math.min(100, Math.round(d.steps / STEP_GOAL * 100)) : 0;
-      parts.push(`<div class="metric"><label for="m-steps">Steps today <span class="note">(from your Oura app)</span></label><input class="field num" id="m-steps" data-metric="steps" type="number" inputmode="numeric" min="0" step="100" placeholder="e.g. 8400" value="${isNum(d.steps) ? d.steps : ""}"><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`);
+      parts.push(`<div class="metric"><label for="m-steps">Steps today <span class="note">${ouraTok() ? "(from Oura, fills in on its own)" : "(from your Oura app)"}</span></label><input class="field num" id="m-steps" data-metric="steps" type="number" inputmode="numeric" min="0" step="100" placeholder="e.g. 8400" value="${isNum(d.steps) ? d.steps : ""}"><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`);
     }
     const nums = [];
     if (fields.includes("sleep")) nums.push(num("sleep", "Hours slept", "7.5", "0.5"));
@@ -1467,14 +1467,14 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   // The workout plan: what each morning and evening session is, by weekday (0 = Sunday), so there's nothing to decide.
   // A day's entry can hold a video link; without one the button opens the slot's app. Rest days drop out of the goal.
   const rest = () => ({ rest: true });
-  // Mornings follow Pilates Project's 4-week Foundations programs, alternating Reformer and Mat; evenings follow
+  // Mornings are whatever class Pilates Project plans for the day; evenings follow
   // GGStudio's Beginner program three nights a week. Its own advice for new people: a few classes a week at first.
   // Class days have no set minutes (each class runs its own length); stretch days keep a timer.
   const DEFAULT_WORKOUT_PLAN = {
     am: { app: "Pilates Project", days: [rest(),
-      { what: "Foundations · Reformer, next class" }, { what: "Stretch class", mins: 10 },
-      { what: "Foundations · Mat, next class" }, { what: "Stretch class", mins: 10 },
-      { what: "Foundations · Reformer, next class" }, { what: "Foundations · Mat, next class" }] },
+      { what: "Today's class" }, { what: "Stretch class", mins: 10 },
+      { what: "Today's class" }, { what: "Stretch class", mins: 10 },
+      { what: "Today's class" }, { what: "Today's class" }] },
     pm: { app: "GGStudio", days: [rest(),
       { what: "Beginner program, next class" }, rest(), { what: "Beginner program, next class" },
       rest(), { what: "Beginner program, next class" }, rest()] }
@@ -1550,7 +1550,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const ps = gParts(k, g);
     if (!ps.length) return "Rest";
     if (gSimple(g)) { const p = g.parts[0], n = Math.min(pCount(k, g, p), pTimes(p)); return pTimes(p) > 1 ? `${n} of ${pTimes(p)}` : n ? "✓" : ""; }
-    if (gEven(g)) { const done = ps.filter(p => pCount(k, g, p)).length, need = gNeed(k, g); return done >= need ? "✓" : `${done} of ${need}`; }
+    if (gEven(g)) { const done = ps.filter(p => pCount(k, g, p)).length; return `${done} of ${ps.length}${gMet(k, g) ? " ✓" : ""}`; }
     return gMet(k, g) ? "✓" : `${gPct(k, g)}%`;
   }
   function goalsStatus() {
@@ -1616,7 +1616,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       const p = g.parts[0], x = stepExtras(k, g, p, more);
       return `<div class="gcard solo${met ? " met" : ""}">
         <div class="ghead"><button class="gsolo" data-gstep="${g.id}:${p.id}" aria-pressed="${met}"><span class="gbox">${met ? "✓" : ""}</span>
-          <span class="gname">${esc(g.em || "")} ${esc(g.name)}</span></button>${moreBtn}</div>
+          <span class="gname">${esc(g.em || "")} ${esc(g.name)}</span>${linkedHabit(p)?.id === "steps" && isNum(day(k).steps) ? `<span class="note num">${day(k).steps.toLocaleString()}</span>` : ""}</button>${moreBtn}</div>
         ${x ? `<div class="gsteps">${x}</div>` : ""}
       </div>`;
     }
@@ -1674,6 +1674,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       ${slot("am", "Morning")}${slot("pm", "Evening")}`;
   }
   document.addEventListener("change", e => {
+    if (e.target.matches("[data-oura-id]")) { const v = e.target.value.trim(); if (v) { state.config.ouraClientId = v; saveConfig(); renderGoalEdit(); } return; }
     const el = e.target, f = el.dataset.gp; if (!f) return;
     const P = planForEdit()[el.dataset.s]; if (!P) return;
     const v = el.value.trim();
@@ -1692,6 +1693,11 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const habitOpts = h => `${h.slot === "am" ? "Morning " : h.slot === "pm" ? "Evening " : ""}${h.name}`;
     $("#tab-goals").innerHTML = `
       <div class="card-head"><h2>Change goals</h2><button class="btn" data-gedit="0">Done</button></div>
+      <div class="card gedit"><div class="card-head"><h3>👟 Steps from Oura</h3>${ouraTok() ? `<span class="note">Connected ✓</span>` : ""}</div>
+        ${ouraTok() ? `<div class="note">Steps fill in on their own, and 10k checks itself off.</div><button class="linkbtn" data-oura="off">Disconnect</button>`
+          : state.config.ouraClientId ? `<button class="btn" data-oura="go">Connect Oura</button><button class="linkbtn" data-oura="reset">Change client ID</button>`
+          : `<input class="field" data-oura-id placeholder="Oura client ID" aria-label="Oura client ID"><div class="note">One-time setup in Oura's developer site (steps are in the chat).</div>`}
+        ${ouraMsg ? `<div class="note">${esc(ouraMsg)}</div>` : ""}</div>
       <button class="homebtn goals" data-gplan="1"><span class="htext"><b>💪 Workout plan</b><small>What each morning and evening workout is</small></span><span class="hchev" aria-hidden="true">›</span></button>
       ${gs.map(g => `<div class="card gedit">
         <div class="gedit-row top"><input class="field" style="max-width:64px" data-ge="em" data-g="${g.id}" value="${esc(g.em || "")}" aria-label="Emoji" maxlength="8">
@@ -1798,6 +1804,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
       if (!was && goalDay(state.cur).counts) toast("Low-battery day. It counts ✓");
       return;
     }
+    if (d.oura === "go") return ouraConnect();
+    if (d.oura === "off") { localStorage.removeItem(OURA_KEY); return renderGoalEdit(); }
+    if (d.oura === "reset") { delete state.config.ouraClientId; saveConfig(); return renderGoalEdit(); }
     if (d.geditopen) { state.geditOpen = state.geditOpen === d.geditopen ? null : d.geditopen; return renderGoalEdit(); }
     if (d.gmore) { state.goalMore = state.goalMore === d.gmore ? null : d.gmore; state.swapOpen = null; return renderGoals(); }
     if (d.gswapopen !== undefined) { state.swapOpen = d.gswapopen || null; return renderGoals(); }
@@ -1811,7 +1820,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (d.gpdetails) { state.planMore = { ...(state.planMore || {}), [d.gpdetails]: !state.planMore?.[d.gpdetails] }; return renderPlan(); }
     if (d.gplan) { state.goalPlan = d.gplan === "1"; window.scrollTo(0, 0); return renderGoals(); } // Done lands back on Change goals
     if (d.gprest) { const [sl, i] = d.gprest.split(":"), P = planForEdit()[sl], c = P.days[+i] || {};
-      P.days[+i] = c.rest ? { what: sl === "am" ? "Foundations · Mat, next class" : "Beginner program, next class" } : { ...c, rest: true }; if (!P.days[+i].rest) delete P.days[+i].rest;
+      P.days[+i] = c.rest ? { what: sl === "am" ? "Today's class" : "Beginner program, next class" } : { ...c, rest: true }; if (!P.days[+i].rest) delete P.days[+i].rest;
       saveConfig(); return renderPlan(); }
     if (d.gpmore) { const P = planForEdit()[d.gpmore]; let n = 0; P.days.forEach(c => { if (c && !c.rest && c.mins) { c.mins = Math.min(240, c.mins + 5); n++; } }); saveConfig(); toast(n ? "Added 5 minutes to each timed workout" : "No timed workouts here. Classes set their own length."); return renderPlan(); }
     if (d.gedit) { state.goalEdit = d.gedit === "1"; state.confirm = null; window.scrollTo(0, 0); return renderGoals(); }
@@ -1838,6 +1847,47 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     if (goalAsk && Date.now() - goalAsk.at > 3 * 3600e3) goalAsk = null;
     if (state.tab === "goals" && !state.goalEdit) renderGoals();
   });
+
+  // ----- Oura steps -----
+  // Oura only allows OAuth now. The browser-only flow gives a token for about 30 days, then asks to connect again.
+  // The client ID comes from the person's own Oura API application and syncs with config; the token stays on this device.
+  const OURA_KEY = "dc:ouraToken", ouraRedirect = () => location.origin + location.pathname;
+  const ouraTok = () => { try { const t = JSON.parse(localStorage.getItem(OURA_KEY)); return t && t.exp > Date.now() ? t : null; } catch { return null; } };
+  let ouraLast = 0, ouraMsg = "";
+  function ouraConnect() {
+    const id = state.config.ouraClientId; if (!id) return;
+    const st = uid(); sessionStorage.setItem("dc:ouraState", st);
+    location.href = `https://cloud.ouraring.com/oauth/authorize?response_type=token&client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(ouraRedirect())}&scope=daily&state=${st}`;
+  }
+  function ouraFromHash() {
+    if (!/access_token=|error=/.test(location.hash)) return;
+    const h = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, "", ouraRedirect());
+    if (h.get("state") !== sessionStorage.getItem("dc:ouraState")) return;
+    if (h.get("access_token")) { localStorage.setItem(OURA_KEY, JSON.stringify({ t: h.get("access_token"), exp: Date.now() + (+h.get("expires_in") || 2592000) * 1000 })); ouraMsg = ""; toast("Oura connected 👟"); }
+    else ouraMsg = "Oura didn't connect. Try again?";
+  }
+  async function ouraSteps(force) {
+    const tok = ouraTok(); if (!tok || (!force && Date.now() - ouraLast < 10 * 60e3)) return;
+    ouraLast = Date.now();
+    const a = shift(todayKey(), -1), b = shift(todayKey(), 1);
+    try {
+      const r = await fetch(`https://api.ouraring.com/v2/usercollection/daily_activity?start_date=${a}&end_date=${b}`, { headers: { Authorization: `Bearer ${tok.t}` } });
+      if (r.status === 401) { localStorage.removeItem(OURA_KEY); ouraMsg = "Oura needs connecting again."; return rerenderSteps(); }
+      if (!r.ok) throw new Error(r.status);
+      let changed = false;
+      for (const x of (await r.json()).data || []) {
+        if (!x.day || !isNum(x.steps)) continue;
+        const d = touchDay(x.day);
+        if (!isNum(d.steps) || x.steps > d.steps) { d.steps = x.steps; changed = true; }
+        if (d.steps >= STEP_GOAL && !d.habits.steps) { d.habits.steps = true; changed = true; }
+        if (changed) commitDay(x.day);
+      }
+      ouraMsg = "";
+      if (changed) rerenderSteps();
+    } catch { ouraMsg = "Couldn't reach Oura just now."; }
+  }
+  const rerenderSteps = () => state.tab === "goals" ? renderGoals() : state.tab === "today" ? renderPanel() : null;
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ouraSteps(); });
 
   // ---------- sections ----------
   function showTab(t) {
@@ -2102,6 +2152,7 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     setSaved(true);
     showTab(state.tab);
     startSync();
+    ouraFromHash(); ouraSteps(true);
     if (gTimer.get()?.end <= Date.now()) finishTimer("Time's up! Checked off ✓"); // ran out while the app was closed
   })();
   $("#syncInput").addEventListener("input", e => e.target.setCustomValidity(""));
