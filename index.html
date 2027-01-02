@@ -424,6 +424,17 @@ label.btn { cursor: pointer; display: inline-block; }
 .gmore { border: 0; background: none; color: var(--muted); font-weight: 800; font-size: .82rem; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
 .gcard.solo .ghead { align-items: center; }
 .linkbtn.quiet { color: var(--muted); font-weight: 700; font-size: .9rem; }
+.wa { display: grid; }
+.wa-row { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 9px 0; border-top: 1.5px dashed var(--line); }
+.wa-row:first-child { border-top: 0; }
+.wa-row.today .wa-day { color: var(--accent); }
+.wa-day { font-weight: 800; line-height: 1.1; }
+.wa-day small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
+.wa-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wa-item { background: var(--surface-2); border-radius: 99px; padding: 3px 10px; font-weight: 700; font-size: .88rem; }
+.wa-item small { color: var(--muted); font-weight: 600; }
+.wa-item.appt { background: var(--accent-soft); }
+.wa-item.bill.late { background: var(--late-soft); color: var(--late); }
 .gswaps { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gmini-btn.ghost { background: none; border: 1.5px solid var(--line); color: var(--muted); }
 .gedit-line.small { font-size: .82rem; font-weight: 700; color: var(--muted); }
@@ -502,8 +513,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
 
   <!-- WEEK -->
   <section id="tab-week" hidden style="display:grid;gap:16px">
+    <div class="card" id="weekAhead"></div>
     <div class="card">
-      <div class="card-head"><h2>Your last 7 days</h2><span class="note num" id="weekRange"></span></div>
+      <div class="card-head"><h2>Last 7 days</h2><span class="note num" id="weekRange"></span></div>
       <div class="stats" id="weekStats"></div>
     </div>
     <div class="card">
@@ -961,7 +973,26 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const nums = f => keys.map(k => day(k)[f]).filter(isNum);
     return { keys, logged, habitPct, steps: avg(nums("steps")), sleep: avg(nums("sleep")), mood: avg(nums("mood")), energy: avg(nums("energy")), workout: nums("workout").reduce((s, x) => s + x, 0) };
   }
+  // The next 7 days at a glance: planned workouts, approved appointments and unpaid bills, by day.
+  function weekAheadHtml() {
+    const t = todayKey(), days = Array.from({ length: 7 }, (_, i) => shift(t, i));
+    const bills = (M().bills || []).map(b => ({ b, o: billNow(b) })).filter(({ o }) => o.due <= days[6]);
+    const appts = A().items.filter(a => a.status === "approved" && a.date >= t && a.date <= days[6]).sort(byWhen);
+    const rows = days.map((k, i) => {
+      const items = [];
+      for (const s of ["am", "pm"]) { const c = workoutPlan()[s]?.days[fromKey(k).getDay()];
+        if (c && !c.rest) items.push(`<span class="wa-item">${SLOT_EMOJI[s]} ${esc(c.what || "Workout")}</span>`); }
+      for (const a of appts.filter(a => a.date === k)) items.push(`<span class="wa-item appt">📅 ${esc(a.title || "Appointment")} <small>${timeLabel(a.time)}</small></span>`);
+      for (const { b, o } of bills.filter(({ o }) => o.due === k || (i === 0 && o.due < k)))
+        items.push(`<span class="wa-item bill${o.days < 0 ? " late" : ""}">💵 ${esc(b.name)} <small>${usd(b.amount)}${b.autopay ? " · autopay" : o.days < 0 ? " · late" : ""}</small></span>`);
+      return `<div class="wa-row${i === 0 ? " today" : ""}"><div class="wa-day">${i === 0 ? "Today" : i === 1 ? "Tmrw" : fmt(k, { weekday: "short" })}<small>${fmt(k, { day: "numeric" })}</small></div>
+        <div class="wa-items">${items.join("") || `<span class="note">Free</span>`}</div></div>`;
+    }).join("");
+    const owed = bills.filter(({ b }) => !b.autopay).reduce((n, { b }) => n + (+b.amount || 0), 0);
+    return `<div class="card-head"><h2>This week</h2>${owed ? `<span class="note num">${usd(owed)} in bills to pay</span>` : ""}</div><div class="wa">${rows}</div>`;
+  }
   function renderWeek() {
+    $("#weekAhead").innerHTML = weekAheadHtml();
     const w = weekData(), f1 = v => v === null ? "–" : v.toFixed(1);
     $("#weekRange").textContent = `${fmt(w.keys[0], { month: "short", day: "numeric" })} – ${fmt(w.keys[6], { month: "short", day: "numeric" })}`;
     $("#weekStats").innerHTML = [
@@ -1322,8 +1353,8 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
   // ---------- home ----------
   // The landing page: one big button per section, each with a one-line status, that drills into the section.
   const SECTIONS = [
-    { id: "today", name: "Today" },
     { id: "week", name: "My week" },
+    { id: "today", name: "Today" },
     { id: "habits", name: "Habits" },
     { id: "appts", name: "Appointments" },
     { id: "money", name: "Finances" },
@@ -1366,7 +1397,10 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
         const next = A().items.filter(a => a.status === "approved" && daysUntil(a.date) >= 0).sort(byWhen)[0];
         return [next ? `Next: ${next.title}, ${shortDay(next.date)}` : "Nothing coming up", review ? `${review} to review` : ""].filter(Boolean).join(" · ");
       }
-      if (id === "week") { const w = weekData(); return `${w.logged.length} of 7 days checked in${w.habitPct !== null ? ` · ${w.habitPct}% of habits` : ""}`; }
+      if (id === "week") { const t = todayKey(), end = shift(t, 6);
+        const na = A().items.filter(a => a.status === "approved" && a.date >= t && a.date <= end).length;
+        const nb = (M().bills || []).filter(b => billNow(b).due <= end && !b.autopay).length;
+        return na || nb ? [na && `${na} appointment${na === 1 ? "" : "s"}`, nb && `${nb} bill${nb === 1 ? "" : "s"}`].filter(Boolean).join(" · ") + " this week" : "Your week ahead"; }
       if (id === "goals") return goalsStatus();
       if (id === "trends") return "Sleep, steps, mood, and habits over 30 days";
       if (id === "path") return `Stage ${PATH_STAGE} of ${PATH.length} · ${PATH[PATH_STAGE - 1].title}`;
