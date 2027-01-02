@@ -1,5 +1,5 @@
 // 75 Gentle offline cache. Bump VERSION whenever a file here changes.
-const VERSION = "g75-v1";
+const VERSION = "g75-v3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

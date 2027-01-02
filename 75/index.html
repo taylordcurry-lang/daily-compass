@@ -7,150 +7,176 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icon-180.png">
-<meta name="theme-color" content="#f4efe6">
+<meta name="theme-color" content="#f9bfcb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="75 Gentle">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Shrikhand&display=swap">
 <style>
-/* 75 Gentle: one screen, a few habits, a tiny version of each.
-   Progress only ever goes up. A missed day never sends you back to day 1. */
+/* 75 Gentle, 70s retro: pink page, rust and orange, a checkerboard strip, Shrikhand headings.
+   Each habit is a short menu of ways to do it; any one counts. Progress only goes up. */
 :root {
-  --bg: #f4efe6; --card: #fffcf7; --line: #e6ddcf; --ink: #2b2620; --muted: #776d60;
-  --accent: #2f6f5e; --accent-soft: #dcebe4; --gold: #c08a1e; --gold-soft: #f6e8c6;
-  --low: #6a5aa8; --low-soft: #e7e2f6; --miss: #d8cfc1;
-  --shadow: 0 1px 2px rgb(60 40 20 / .06), 0 8px 24px rgb(60 40 20 / .07);
-  --r: 18px;
-  --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #f9bfcb; --card: #fff3e6; --card-2: #fbe1d0; --line: #eac5b2;
+  --ink: #551a16; --muted: #7a3c35; --rust: #a93b28; --orange: #f2a63b; --hot: #ee7d9f;
+  --cream: #fff3e6; --good: #2f6648; --good-soft: #d9e8cb; --low: #6b3f8f; --low-soft: #ead9f2;
+  --display: "Shrikhand", "Cooper Black", Georgia, serif;
+  --body: "Gabarito", "Segoe UI", system-ui, sans-serif;
+  --tabh: 64px;
 }
-@media (prefers-color-scheme: dark) { :root {
-  --bg: #171a18; --card: #212522; --line: #333a35; --ink: #eef0ea; --muted: #a2a99f;
-  --accent: #7fcbb2; --accent-soft: #23362f; --gold: #e8bd5c; --gold-soft: #3a311c;
-  --low: #b5a8f0; --low-soft: #2c2840; --miss: #3a403b; --shadow: 0 1px 2px rgb(0 0 0 / .4); color-scheme: dark } }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; font-synthesis-weight: none; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
-body { font-family: var(--font); font-size: 17px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
-.wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); display: grid; gap: 18px; }
+body { font-family: var(--body); font-size: 17px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 5; height: calc(22px + env(safe-area-inset-top, 0px));
+  background: repeating-conic-gradient(var(--rust) 0 25%, var(--cream) 0 50%) 0 100% / 22px 22px; }
+.wrap { max-width: 520px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top, 0px)) 18px calc(var(--tabh) + 28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-h1 { font-size: 1.05rem; margin: 0; font-weight: 800; letter-spacing: .02em; }
-h2 { font-size: 1.6rem; margin: 0; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+h1, h2, .disp { font-family: var(--display); font-weight: 400; margin: 0; line-height: 1.1; }
+h1 { font-size: 2.3rem; color: var(--rust); }
+h2 { font-size: 1.45rem; }
 .muted { color: var(--muted); }
-.top { display: flex; align-items: center; justify-content: space-between; }
-.icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
-.icon-btn:hover { background: var(--card); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; }
+.center { text-align: center; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card { background: var(--card); border-radius: 22px 22px 22px 6px; padding: 18px; }
+.line { font-size: 1.05rem; margin: 0; }
 
-/* Hero: the count that only goes up */
+/* Today: count pill + habit cards */
+.countrow { display: flex; align-items: center; gap: 12px; }
+.pill { background: var(--rust); color: var(--cream); border-radius: 999px; padding: 6px 14px; font-weight: 800; white-space: nowrap; }
+.pill.done { background: var(--good); }
+.habit { background: var(--card); border-radius: 22px 22px 22px 6px; padding: 16px; display: grid; gap: 10px; border: 3px solid transparent; transition: border-color .2s, background .2s; }
+.habit.on { border-color: var(--good); background: var(--good-soft); }
+.habit .hd { display: flex; align-items: center; gap: 10px; }
+.habit .em { font-size: 1.6rem; }
+.habit .nm { font-family: var(--display); font-size: 1.3rem; flex: 1; }
+.habit .st { font-weight: 800; font-size: .85rem; color: var(--good); }
+.habit .sub { margin: -6px 0 0; font-size: .9rem; color: var(--muted); }
+.ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.way { padding: 10px 14px; border-radius: 999px; border: 2px solid var(--rust); font-weight: 700; background: var(--cream); transition: transform .1s; min-height: 44px; }
+.way:active { transform: scale(.95); }
+.way[aria-pressed="true"] { background: var(--rust); color: var(--cream); }
+.way[aria-pressed="true"]::before { content: "✓ "; }
+
+.banner { border-radius: 18px 18px 18px 6px; padding: 14px 16px; background: var(--orange); color: var(--ink); }
+.banner.low { background: var(--low-soft); }
+.banner.win { background: var(--good); color: var(--cream); }
+.banner b { font-weight: 800; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.btn { padding: 11px 16px; border-radius: 12px; font-weight: 800; background: var(--rust); color: var(--cream); }
+.btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--rust); }
+.btn.small { padding: 7px 12px; font-size: .92rem; }
+.banner .btn.ghost { border-color: var(--ink); }
+.banner.win .btn.ghost { border-color: var(--cream); color: var(--cream); }
+.link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 8px; font-weight: 700; }
+.link.quiet { color: var(--muted); font-weight: 600; }
+
+/* Progress tab */
 .hero { display: flex; align-items: center; gap: 18px; }
-.ring { width: 96px; height: 96px; flex: none; position: relative; }
+.ring { width: 108px; height: 108px; flex: none; position: relative; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring .n { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; line-height: 1; }
-.ring .n b { font-size: 1.9rem; font-variant-numeric: tabular-nums; }
-.ring .n small { display: block; font-size: .72rem; color: var(--muted); margin-top: 3px; }
-.hero p { margin: 4px 0 0; }
-
-/* Habits */
-.habits { display: grid; gap: 10px; }
-.habit { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px;
-  background: var(--card); border: 2px solid var(--line); transition: transform .12s, background .2s, border-color .2s; min-height: 72px; }
-.habit:active { transform: scale(.98); }
-.habit .tick { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; color: transparent; transition: all .2s; }
-.habit .txt { flex: 1; min-width: 0; }
-.habit .name { font-weight: 800; }
-.habit .what { color: var(--muted); font-size: .92rem; }
-.habit .tag { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; }
-.habit[data-s="1"] { border-color: var(--accent); background: var(--accent-soft); }
-.habit[data-s="1"] .tick { background: var(--accent); border-color: var(--accent); color: var(--card); }
-.habit[data-s="2"] { border-color: var(--gold); background: var(--gold-soft); }
-.habit[data-s="2"] .tick { background: var(--gold); border-color: var(--gold); color: var(--card); }
-.hint { font-size: .85rem; text-align: center; margin: 2px 0 0; }
-
-.banner { border-radius: 16px; padding: 14px 16px; background: var(--low-soft); color: var(--ink); }
-.banner b { color: var(--low); }
-.banner.win { background: var(--accent-soft); }
-.banner.win b { color: var(--accent); }
-.banner.gold { background: var(--gold-soft); }
-.banner.gold b { color: var(--gold); }
-.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-
-.btn { padding: 11px 16px; border-radius: 12px; font-weight: 800; background: var(--accent); color: var(--card); }
-.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
-.btn.low { background: var(--low); }
-.btn.small { padding: 7px 12px; font-size: .9rem; }
-.link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 6px; font-size: .92rem; }
-.center { text-align: center; }
-
-/* Week strip */
+.ring .n b { font-family: var(--display); font-weight: 400; font-size: 2.1rem; }
+.ring .n small { display: block; font-size: .78rem; color: var(--muted); margin-top: 2px; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-.week .d { display: grid; gap: 4px; justify-items: center; font-size: .75rem; color: var(--muted); }
-.week .dot { width: 30px; height: 30px; border-radius: 50%; background: var(--miss); display: grid; place-items: center; font-size: .75rem; font-weight: 900; color: var(--card); }
-.week .dot.done { background: var(--accent); }
-.week .dot.big { background: var(--gold); }
-.week .dot.low { background: var(--low); }
-.week .dot.future { background: transparent; border: 2px dashed var(--line); }
-.week .dot.today { outline: 2.5px solid var(--ink); outline-offset: 2px; }
-.week button.d { padding: 0; }
-
-/* 75 path: 5 phases of 15 */
-.path { display: grid; gap: 8px; }
-.phase { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; }
-.phase .lbl { font-size: .75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.phase .lbl.on { color: var(--accent); }
+.week .d { display: grid; gap: 4px; justify-items: center; font-size: .8rem; color: var(--muted); font-weight: 700; padding: 0; }
+.dot { width: 32px; height: 32px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; font-size: .8rem; font-weight: 900; color: var(--cream); }
+.dot.done { background: var(--good); }
+.dot.low { background: var(--low); }
+.dot.future { background: transparent; border: 2px dashed var(--line); }
+.dot.today { outline: 3px solid var(--rust); outline-offset: 2px; }
+.path { display: grid; gap: 9px; margin-top: 12px; }
+.phase { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; }
+.phase .lbl { font-size: .8rem; font-weight: 800; color: var(--muted); }
+.phase .lbl.on { color: var(--rust); }
 .beads { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; }
-.bead { aspect-ratio: 1; border-radius: 50%; background: var(--miss); opacity: .6; }
-.bead.f { background: var(--accent); opacity: 1; }
-.bead.f.big { background: var(--gold); }
+.bead { aspect-ratio: 1; border-radius: 50%; background: var(--card-2); }
+.bead.f { background: var(--good); }
 .bead.f.low { background: var(--low); }
-.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin-top: 10px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+.bars { display: grid; gap: 8px; margin-top: 10px; }
+.bar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .92rem; }
+.bar .track { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+.bar .fill { height: 100%; background: var(--orange); border-radius: 999px; }
+
+/* Tab bar */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--rust); padding: 8px 18px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 8px; }
+.tabs button { flex: 1; max-width: 240px; height: calc(var(--tabh) - 16px); border-radius: 14px; color: var(--cream); font-weight: 800; font-size: 1rem; }
+.tabs button[aria-selected="true"] { background: var(--cream); color: var(--rust); }
 
 /* Sheets */
-.sheet-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 22px 18px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
-.sheet h2 { font-size: 1.35rem; }
+.sheet-bg { position: fixed; inset: 0; background: rgb(60 10 10 / .4); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 24px 24px 0 0; padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; }
 .field { display: grid; gap: 5px; }
-.field label { font-size: .8rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.field input { padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); width: 100%; }
-.edit-h { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-.edit-h .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field label, .lab { font-size: .85rem; font-weight: 800; color: var(--muted); }
+.field input { padding: 11px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--cream); width: 100%; }
+.edit-h { display: grid; gap: 10px; padding: 14px; border-radius: 18px 18px 18px 6px; background: var(--card); }
+.edit-h .two { display: grid; grid-template-columns: 1fr 76px; gap: 8px; }
+.wayedit { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.x { width: 36px; height: 36px; border-radius: 50%; color: var(--muted); font-size: 1.1rem; }
+hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; }
+.times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-/* Setup picker */
+/* Setup */
 .picks { display: grid; gap: 8px; }
-.pick { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 2px solid var(--line); width: 100%; }
-.pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.pick .em { font-size: 1.5rem; width: 32px; text-align: center; }
+.pick { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--card); border: 3px solid transparent; width: 100%; }
+.pick[aria-pressed="true"] { border-color: var(--rust); }
+.pick .em { font-size: 1.6rem; width: 34px; text-align: center; }
 .pick small { display: block; color: var(--muted); }
-.count-pill { font-weight: 800; color: var(--accent); }
+.pick b { font-family: var(--display); font-weight: 400; font-size: 1.15rem; }
 
-/* Little celebration */
-.burst { position: fixed; pointer-events: none; z-index: 30; font-size: 1.4rem; animation: fly 900ms ease-out forwards; }
-@keyframes fly { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .burst { display: none; } .habit { transition: none; } }
+/* Celebration */
+.party { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(249 191 203 / .82); animation: fadein .2s; }
+.party .big { text-align: center; padding: 28px 30px; background: var(--cream); border-radius: 30px 30px 30px 8px; transform: rotate(-3deg); animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); max-width: 86vw; }
+.party .big .disp { font-size: 3.4rem; color: var(--rust); }
+.party .big p { margin: 6px 0 0; font-weight: 700; }
+.conf { position: fixed; top: -20px; width: 12px; height: 18px; z-index: 41; pointer-events: none; animation: fall linear forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(var(--rot)); } }
+@keyframes pop { from { transform: scale(.3) rotate(-12deg); } }
+@keyframes fadein { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .conf { display: none; } .party, .party .big { animation: none; } }
 </style>
 </head>
 <body>
 <main class="wrap" id="app"></main>
+<nav class="tabs" id="tabs" role="tablist" hidden>
+  <button role="tab" data-a="tab" data-t="today">Today</button>
+  <button role="tab" data-a="tab" data-t="progress">Progress</button>
+</nav>
 <div id="sheet"></div>
 
 <script>
 (() => {
   // ---------- data ----------
-  const KEY = "g75:v1";
-  const TOTAL = 75, PHASE = 15, MAX_HABITS = 5;
+  const KEY = "g75:v2", OLD = "g75:v1";
+  const TOTAL = 75, PHASE = 15, MAX_HABITS = 5, LOW_PER_WEEK = 1;
 
-  // Each habit has a tiny version (counts, always) and a full version (bonus star).
+  // A habit is a short menu of ways to do it. Any one way, once, and the habit is done for the day.
   const PRESETS = [
-    { em: "🚶", name: "Move", tiny: "10-minute walk", full: "45-minute workout" },
-    { em: "💧", name: "Water", tiny: "Finish 1 bottle", full: "Drink 3 bottles" },
-    { em: "📖", name: "Read", tiny: "Read 1 page", full: "Read 10 pages" },
-    { em: "🥦", name: "Eat well", tiny: "1 meal with a veggie", full: "No junk today" },
-    { em: "🌙", name: "Wind down", tiny: "Phone away 15 min before bed", full: "Phone away 1 hour before bed" },
-    { em: "🧘", name: "Breathe", tiny: "3 slow breaths", full: "10-minute meditation" },
-    { em: "🧺", name: "Reset space", tiny: "Tidy for 5 minutes", full: "Clear one whole area" },
-    { em: "✍️", name: "Journal", tiny: "Write 1 line", full: "Write a full page" },
-    { em: "☀️", name: "Outside", tiny: "Step outside for 2 min", full: "30 minutes outdoors" },
+    { em: "🇪🇸", name: "Spanish", ways: ["Palteca", "30 min of Dreaming Spanish", "Speak out loud", "Journal in Spanish", "Book or take a lesson"] },
+    { em: "💪", name: "Move", ways: ["Workout", "A walk", "Stretch", "Dance in the kitchen"] },
+    { em: "📖", name: "Read", ways: ["A chapter", "10 pages", "An audiobook"] },
+    { em: "💧", name: "Water", ways: ["Finished my bottle", "Water with every meal"] },
+    { em: "🥦", name: "Eat well", ways: ["A meal with veggies", "Cooked at home", "Skipped the junk"] },
+    { em: "🌙", name: "Wind down", ways: ["Phone away before bed", "In bed on time", "Read instead of scrolling"] },
+    { em: "🧺", name: "Reset space", ways: ["10-minute tidy", "Dishes done", "Cleared one surface"] },
+    { em: "✍️", name: "Journal", ways: ["A few lines", "Gratitude list", "Brain dump"] },
+  ];
+
+  // A different line each day, picked by the day number.
+  const LINES = [
+    "One thing counts. Pick the easiest one.", "You don't have to feel like it. You just have to start.", "Small and done beats big and someday.",
+    "Tired counts too. Do the tiny one.", "Today doesn't have to be impressive.", "Show up messy. Still counts.",
+    "Your brain likes new. Try a different way today.", "Two minutes in and it usually gets easier.", "Nobody's grading this. Just tick it.",
+    "You came back. That's the whole trick.", "Progress here never goes backwards.", "Good enough is the goal today.",
+    "Future you is going to be smug about this.", "Start before you're ready.", "Do it badly. It still counts.",
+    "Lower the bar until you can step over it.", "One check and you're allowed to stop.", "Consistency is mostly just returning.",
+    "Be the person who does the small thing.", "Body doubling counts. Call a friend and do it together.", "Put on a song. Done before it ends?",
+    "You've done harder things than this.", "Make it fun or make it fast.", "Today's version of you is enough.",
   ];
 
   const today = () => key(new Date());
@@ -158,122 +184,163 @@ h2 { font-size: 1.6rem; margin: 0; line-height: 1.15; font-weight: 800; letter-s
   function parse(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
   function addDays(k, n) { const d = parse(k); d.setDate(d.getDate() + n); return key(d); }
   function diff(a, b) { return Math.round((parse(b) - parse(a)) / 864e5); }
+  function weekStart(k) { const d = parse(k); return addDays(k, -((d.getDay() + 6) % 7)); } // Monday
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const mkHabit = p => ({ id: uid(), em: p.em, name: p.name, ways: p.ways.map(l => ({ id: uid(), label: l })) });
 
   let S = load();
-  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch {}
+    // Bring over a first-version challenge (tiny/full versions) if there is one.
+    try {
+      const o = JSON.parse(localStorage.getItem(OLD));
+      if (!o) return null;
+      const habits = o.habits.map(h => ({ id: h.id, em: h.em, name: h.name, ways: [h.tiny, h.full].filter(Boolean).map(l => ({ id: uid(), label: l })) }));
+      const days = {};
+      for (const [k, d] of Object.entries(o.days || {})) {
+        const w = {};
+        for (const h of habits) { const m = d.m && d.m[h.id]; if (m) w[h.id] = [h.ways[Math.min(m, h.ways.length) - 1].id]; }
+        days[k] = { w, low: !!d.low };
+      }
+      return { start: o.start, habits, days, ackPhase: o.ackPhase || 0, remind: { am: "08:30", pm: "20:00" } };
+    } catch { return null; }
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 
-  // A day counts when every habit got at least its tiny version,
-  // or it was a low-battery day and at least one habit got done.
+  const dayOf = k => S.days[k] || (S.days[k] = { w: {} });
+  function habitDone(k, h) { const d = S.days[k]; return !!(d && d.w && d.w[h.id] && d.w[h.id].length); }
+  // A day counts when every habit got one of its ways, or on a low-battery day when any one habit did.
   function dayInfo(k) {
-    const d = (S.days && S.days[k]) || {};
-    const marks = S.habits.map(h => (d.m && d.m[h.id]) || 0);
-    const doneN = marks.filter(x => x > 0).length;
-    const allBig = marks.length > 0 && marks.every(x => x === 2);
-    const low = !!d.low;
-    const counts = low ? doneN >= 1 : (marks.length > 0 && doneN === marks.length);
-    return { marks, doneN, low, counts, big: counts && !low && allBig };
+    const d = S.days[k] || {};
+    const doneN = S.habits.filter(h => habitDone(k, h)).length;
+    const low = !!d.low && S.habits.length > 1;
+    const counts = S.habits.length > 0 && (low ? doneN >= 1 : doneN === S.habits.length);
+    return { doneN, low, counts };
   }
-  function countedDays() {
-    return Object.keys(S.days || {}).filter(k => k >= S.start && k <= today()).sort().filter(k => dayInfo(k).counts);
+  const countedDays = () => Object.keys(S.days).filter(k => k >= S.start && k <= today()).sort().filter(k => dayInfo(k).counts);
+  function phaseNote() {
+    const n = Math.min(countedDays().length, TOTAL), reached = Math.floor(n / PHASE) * PHASE;
+    return reached > 0 && n < TOTAL && reached > (S.ackPhase || 0) ? reached : 0;
+  }
+  function lowLeft(k) {
+    const ws = weekStart(k);
+    let used = 0;
+    for (let i = 0; i < 7; i++) { const x = addDays(ws, i); if (x !== k && S.days[x] && S.days[x].low) used++; }
+    return Math.max(0, LOW_PER_WEEK - used);
   }
 
   // ---------- render ----------
   const app = document.getElementById("app");
+  const tabs = document.getElementById("tabs");
   const sheet = document.getElementById("sheet");
-  let view = today(); // the day being checked off (today, or yesterday to catch up)
-  let setupPicks = new Set(["Move", "Water", "Read"]);
+  let tab = "today";
+  let view = today(); // the day being checked off: today, or yesterday to catch up
+  let setupPicks = new Set(["Spanish"]);
 
   function render() {
+    tabs.hidden = !S;
     if (!S) return renderSetup();
-    const done = countedDays();
-    const n = Math.min(done.length, TOTAL);
-    const t = today();
-    const isToday = view === t;
+    tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
+    tabs.querySelector('[data-t="progress"]').textContent = phaseNote() ? "Progress ✨" : "Progress";
+    if (tab === "progress") renderProgress(); else renderToday();
+  }
+
+  function renderToday() {
+    const t = today(), isToday = view === t, yest = addDays(t, -1);
+    const done = countedDays(), n = Math.min(done.length, TOTAL);
     const info = dayInfo(view);
-    const dayNum = diff(S.start, t) + 1;
-    const yest = addDays(t, -1);
-    const missedYesterday = yest >= S.start && !dayInfo(yest).counts && isToday;
-    const phaseNow = Math.min(Math.floor(n / PHASE), 4);
-    const reached = Math.floor(n / PHASE) * PHASE;
-    const justHitPhase = reached > 0 && n < TOTAL && reached > (S.ackPhase || 0);
+    const hr = new Date().getHours();
+    const hello = hr < 12 ? "Good morning." : hr < 17 ? "Afternoon check-in." : "Evening check-in.";
+    const line = LINES[(diff(S.start, t) + LINES.length * 10) % LINES.length];
+    const missedYesterday = isToday && yest >= S.start && !dayInfo(yest).counts;
+    const canLow = S.habits.length > 1;
+    const left = lowLeft(view);
 
-    const C = 2 * Math.PI * 42;
     app.innerHTML = `
-      <div class="top">
-        <h1>75 Gentle</h1>
-        <button class="icon-btn" data-a="settings" aria-label="Settings">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        </button>
-      </div>
+      <div class="top"><h1>75 Gentle</h1>
+        <button class="btn ghost small" data-a="settings" aria-label="Settings">Edit</button></div>
 
-      <section class="hero">
-        <div class="ring" aria-label="${n} of ${TOTAL} days done">
-          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="9"/>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"
-              stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / TOTAL)}" style="transition:stroke-dashoffset .6s"/></svg>
+      <div class="countrow">
+        <span class="pill${info.counts ? " done" : ""}">${n} of ${TOTAL} days</span>
+        <span class="muted" style="font-weight:700">${n >= TOTAL ? "Finished!" : `Phase ${Math.min(Math.floor(n / PHASE), 4) + 1} of 5`}</span>
+      </div>
+      ${isToday ? `<p class="line"><b>${hello}</b> ${esc(line)}</p>` : ""}
+
+      ${!isToday ? `<div class="banner"><b>Filling in yesterday.</b> Tap what you did.
+        <div class="row"><button class="btn small" data-a="view-today">Back to today</button></div></div>` : ""}
+
+
+      ${missedYesterday && !info.counts ? `<div class="banner low"><b>Yesterday slipped. That's okay.</b> Nothing reset. The one rule: don't miss two in a row. Any single way counts today.
+        <div class="row"><button class="btn ghost small" data-a="view-yest">Actually, I did something yesterday</button></div></div>` : ""}
+
+      ${S.habits.map(h => {
+        const d = S.days[view], got = (d && d.w && d.w[h.id]) || [];
+        const on = got.length > 0;
+        return `<section class="habit${on ? " on" : ""}">
+          <div class="hd"><span class="em">${esc(h.em || "⭐")}</span><span class="nm">${esc(h.name)}</span>
+            <span class="st">${on ? (got.length > 1 ? `✓ done +${got.length - 1} extra` : "✓ done") : ""}</span></div>
+          ${on ? "" : `<p class="sub">Any one of these counts:</p>`}
+          <div class="ways">${h.ways.map(w => `<button class="way" data-a="way" data-h="${h.id}" data-w="${w.id}" aria-pressed="${got.includes(w.id)}">${esc(w.label)}</button>`).join("")}</div>
+        </section>`;
+      }).join("")}
+
+      ${info.counts ? `<div class="banner win center"><b>${isToday ? "Today counts." : "Yesterday counts now."}</b> ${isToday ? "Anything else is extra. Go be a person." : ""}
+          ${!isToday ? `<div class="row" style="justify-content:center"><button class="btn ghost small" data-a="view-today">Back to today</button></div>` : ""}</div>`
+        : canLow && info.low ? `<div class="banner low">🔋 <b>Low-battery day.</b> Just one habit today, any one, and the day counts.
+          <div class="row"><button class="btn ghost small" data-a="low">Never mind, I'm okay</button></div></div>`
+        : canLow ? `<div class="center">${left > 0
+            ? `<button class="link" data-a="low">🔋 Running on empty? Use this week's low-battery day</button>`
+            : `<span class="muted">🔋 Low-battery day already used this week. It comes back Monday.</span>`}</div>` : ""}
+
+      ${isToday && yest >= S.start && !missedYesterday ? `<div class="center"><button class="link quiet" data-a="view-yest">Forgot to log yesterday?</button></div>` : ""}
+    `;
+  }
+
+  function renderProgress() {
+    const t = today(), done = countedDays(), n = Math.min(done.length, TOTAL);
+    const C = 2 * Math.PI * 42, started = diff(S.start, t), reached = phaseNote();
+    const counts = S.habits.map(h => ({ h, ways: h.ways.map(w => ({ w, c: Object.keys(S.days).filter(k => (S.days[k].w?.[h.id] || []).includes(w.id)).length })) }));
+    const max = Math.max(1, ...counts.flatMap(x => x.ways.map(y => y.c)));
+    app.innerHTML = `
+      <div class="top"><h1>Progress</h1></div>
+      ${reached ? `<div class="banner"><b>Phase ${reached / PHASE + 1} unlocked!</b> ${reached} days done. Getting samey? Add a new way to do a habit, or keep it exactly as it is.
+        <div class="row"><button class="btn small" data-a="ack-phase">Keep it as is</button><button class="btn ghost small" data-a="levelup">Add something new</button></div></div>` : ""}
+      <section class="card hero">
+        <div class="ring" aria-label="${n} of ${TOTAL} days">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card-2)" stroke-width="10"/>
+            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--rust)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / TOTAL)}"/></svg>
           <div class="n"><div><b>${n}</b><small>of ${TOTAL}</small></div></div>
         </div>
-        <div>
-          <h2>${n >= TOTAL ? "You did it. 75 days." : isToday ? (info.counts ? "Today counts. ✨" : "What’s today?") : "Catching up yesterday"}</h2>
-          <p class="muted">${n >= TOTAL ? "Every one of them on your terms." : `Phase ${phaseNow + 1} of 5 · ${TOTAL - n} to go${dayNum > 1 ? ` · started ${dayNum - 1} day${dayNum === 2 ? "" : "s"} ago` : ""}`}</p>
-        </div>
+        <div><h2>${n >= TOTAL ? "You did it!" : `${TOTAL - n} to go`}</h2>
+          <p class="muted" style="margin:4px 0 0">${started === 0 ? "Started today." : `Started ${started} day${started === 1 ? "" : "s"} ago. Missed days don't count against you; they just don't add.`}</p></div>
       </section>
 
-      ${justHitPhase ? `<div class="banner gold"><b>Phase ${reached / PHASE + 1} unlocked.</b> ${reached} days done. If something feels easy now, you can raise its tiny version. Or keep it exactly the same; that’s a valid choice.
-        <div class="row"><button class="btn small" data-a="ack-phase">Keep it the same</button><button class="btn ghost small" data-a="levelup">Level up a habit</button></div></div>` : ""}
+      <section class="card"><div class="top" style="margin-bottom:12px"><h2>This week</h2></div>
+        <div class="week">${weekStrip(t)}</div></section>
 
-      ${missedYesterday && !info.counts ? `<div class="banner"><b>Yesterday slipped. That’s okay.</b> Nothing reset. The only rule: don’t miss two in a row. Tiny versions are plenty today.
-        ${yest >= S.start ? `<div class="row"><button class="btn ghost small" data-a="view-yest">Actually, I did stuff yesterday</button></div>` : ""}</div>` : ""}
+      <section class="card"><h2>The path</h2>
+        <div class="path">${pathBeads(done)}</div>
+        <div class="legend"><span><i style="background:var(--good)"></i>counted</span><span><i style="background:var(--low)"></i>low-battery day</span></div></section>
 
-      ${!isToday ? `<div class="banner"><b>Editing yesterday.</b> Tap what you did. <div class="row"><button class="btn small" data-a="view-today">Back to today</button></div></div>` : ""}
-
-      <section class="habits" aria-label="Habits">
-        ${S.habits.map((h, i) => {
-          const s = info.marks[i];
-          return `<button class="habit" data-a="tap" data-i="${i}" data-s="${s}" aria-label="${esc(h.name)}: ${["not done", "tiny version done", "full version done"][s]}">
-            <span class="tick">${s === 2 ? "★" : s === 1 ? "✓" : ""}</span>
-            <span class="txt"><span class="name">${h.em ? h.em + " " : ""}${esc(h.name)}</span><br>
-              <span class="what">${s === 2 ? esc(h.full) : esc(h.tiny)}</span></span>
-            ${s === 2 ? `<span class="tag" style="background:var(--gold);color:var(--card)">Full</span>` : s === 1 ? `<span class="tag" style="background:var(--accent);color:var(--card)">Counts</span>` : ""}
-          </button>`;
-        }).join("")}
-        <p class="hint muted">Tap once = tiny version (counts). Tap again = full version ★. Third tap clears.</p>
-      </section>
-
-      ${info.counts && isToday ? `<div class="banner win center"><b>That’s the day.</b> Anything else is bonus. Go be a person.</div>` :
-        info.low ? `<div class="banner">🔋 <b>Low-battery day.</b> Just one habit, any one, and today counts.
-          <div class="row"><button class="btn ghost small" data-a="low">Never mind, I’m okay</button></div></div>` :
-        `<div class="center"><button class="link" data-a="low">🔋 Running on empty? Make it a low-battery day</button></div>`}
-
-      <section class="card">
-        <div class="top" style="margin-bottom:12px"><strong>This week</strong>
-          ${isToday && yest >= S.start ? `<button class="link" data-a="view-yest" style="padding:0">Forgot to log yesterday?</button>` : ""}</div>
-        <div class="week">${weekStrip(t)}</div>
-      </section>
-
-      <section class="card">
-        <strong>The path</strong>
-        <div class="path" style="margin-top:12px">${pathBeads(done)}</div>
-        <div class="legend"><span><i style="background:var(--accent)"></i>counted</span><span><i style="background:var(--gold)"></i>all full ★</span><span><i style="background:var(--low)"></i>low-battery</span></div>
+      <section class="card"><h2>Your go-to ways</h2>
+        ${counts.map(x => `<p style="margin:12px 0 0;font-weight:800">${esc(x.h.em || "")} ${esc(x.h.name)}</p>
+          <div class="bars">${x.ways.map(y => `<div class="bar"><span>${esc(y.w.label)}</span><span class="muted">${y.c}×</span><div class="track"><div class="fill" style="width:${y.c / max * 100}%"></div></div></div>`).join("")}</div>`).join("")}
       </section>
     `;
   }
 
   function weekStrip(t) {
-    const out = [];
-    for (let i = -6; i <= 0; i++) {
-      const k = addDays(t, i), d = parse(k);
-      const before = k < S.start;
-      const inf = before ? null : dayInfo(k);
+    const ws = weekStart(t), out = [];
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(ws, i), future = k > t, before = k < S.start;
+      const inf = future || before ? null : dayInfo(k);
       let cls = "dot";
-      if (before) cls += " future";
-      else if (inf.counts) cls += inf.low ? " low" : inf.big ? " big" : " done";
+      if (future || before) cls += " future"; else if (inf.counts) cls += inf.low ? " low" : " done";
       if (k === t) cls += " today";
-      const lbl = d.toLocaleDateString(undefined, { weekday: "narrow" });
+      const lbl = parse(k).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2);
       const canEdit = !before && (k === t || k === addDays(t, -1));
-      out.push(`<${canEdit ? `button data-a="view-day" data-k="${k}"` : "div"} class="d"><span class="${cls}">${inf && inf.counts ? (inf.big ? "★" : "✓") : ""}</span>${lbl}</${canEdit ? "button" : "div"}>`);
+      out.push(`<${canEdit ? `button data-a="view-day" data-k="${k}"` : "div"} class="d"><span class="${cls}">${inf && inf.counts ? "✓" : ""}</span>${lbl}</${canEdit ? "button" : "div"}>`);
     }
     return out.join("");
   }
@@ -285,9 +352,7 @@ h2 { font-size: 1.6rem; margin: 0; line-height: 1.15; font-weight: 800; letter-s
       html += `<div class="phase"><span class="lbl${on ? " on" : ""}">Phase ${p + 1}</span><div class="beads">`;
       for (let j = 0; j < PHASE; j++) {
         const k = done[p * PHASE + j];
-        if (!k) { html += `<span class="bead"></span>`; continue; }
-        const inf = dayInfo(k);
-        html += `<span class="bead f${inf.low ? " low" : inf.big ? " big" : ""}" title="${k}"></span>`;
+        html += k ? `<span class="bead f${dayInfo(k).low ? " low" : ""}" title="${k}"></span>` : `<span class="bead"></span>`;
       }
       html += `</div></div>`;
     }
@@ -297,116 +362,153 @@ h2 { font-size: 1.6rem; margin: 0; line-height: 1.15; font-weight: 800; letter-s
   // ---------- setup ----------
   function renderSetup() {
     app.innerHTML = `
-      <div><h1 class="muted">75 Gentle</h1></div>
+      <h1>75 Gentle</h1>
       <h2>A 75-day challenge that bends instead of breaks.</h2>
       <div class="card" style="display:grid;gap:8px">
-        <div>✓ <b>Tiny versions count.</b> A 10-minute walk is a win.</div>
-        <div>↗ <b>Progress never resets.</b> Miss a day? You just don’t add one. You don’t start over.</div>
-        <div>🔋 <b>Low-battery days.</b> On rough days, one habit is enough.</div>
-        <div>✨ <b>Five phases of 15 days.</b> Level up only if you want to.</div>
+        <div>✓ <b>Any one way counts.</b> Each habit has a few ways to do it. Pick whichever you feel like.</div>
+        <div>↗ <b>No starting over.</b> Miss a day and it just doesn't add. Your count never goes down.</div>
+        <div>🔋 <b>One low-battery day a week.</b> On a rough day, one habit is enough.</div>
+        <div>✨ <b>5 phases of 15 days.</b> Mix in something new if it gets samey.</div>
       </div>
-      <div class="top"><strong>Pick 3 habits <span class="muted" style="font-weight:400">(up to ${MAX_HABITS})</span></strong><span class="count-pill">${setupPicks.size} picked</span></div>
-      <p class="muted" style="margin:-10px 0 0;font-size:.92rem">Fewer is better. You can change the wording on the next screen or anytime later.</p>
+      <div class="top"><b>What are the 75 days for?</b><span class="muted">${setupPicks.size} of ${MAX_HABITS} max</span></div>
+      <p class="muted" style="margin:-10px 0 0;font-size:.95rem">One or two is plenty. You can rename anything and change the ways after.</p>
       <div class="picks">${PRESETS.map(p => `
         <button class="pick" data-a="pick" data-name="${esc(p.name)}" aria-pressed="${setupPicks.has(p.name)}">
-          <span class="em">${p.em}</span><span><b>${esc(p.name)}</b><small>Tiny: ${esc(p.tiny)} · Full: ${esc(p.full)}</small></span>
+          <span class="em">${p.em}</span><span><b>${esc(p.name)}</b><small>${p.ways.map(esc).join(" · ")}</small></span>
         </button>`).join("")}</div>
       <button class="btn" data-a="start" ${setupPicks.size ? "" : "disabled style='opacity:.5'"}>Start today →</button>
     `;
   }
 
-  // ---------- sheets ----------
+  // ---------- settings ----------
   function openSheet(html) { sheet.innerHTML = `<div class="sheet-bg" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
   function closeSheet() { sheet.innerHTML = ""; }
 
   function settingsSheet() {
+    const r = S.remind || (S.remind = { am: "08:30", pm: "20:00" });
     openSheet(`
-      <div class="top"><h2>Your habits</h2><button class="btn small" data-a="save-habits">Done</button></div>
-      <p class="muted" style="margin:0">Keep the tiny version so small it feels almost silly. That’s the point.</p>
-      <div id="edits" style="display:grid;gap:10px">${S.habits.map(editRow).join("")}</div>
-      ${S.habits.length < MAX_HABITS ? `<button class="btn ghost" data-a="add-habit">+ Add a habit</button>` : `<p class="muted center" style="margin:0">${MAX_HABITS} is the max. Fewer habits, more finishing.</p>`}
-      <hr style="border:0;border-top:1px solid var(--line);width:100%">
+      <div class="top"><h2>Your habits</h2><button class="btn small" data-a="save">Done</button></div>
+      <div style="display:grid;gap:10px">${S.habits.map(editRow).join("")}</div>
+      ${S.habits.length < MAX_HABITS ? `<button class="btn ghost" data-a="add-habit">+ Add a habit</button>` : `<p class="muted center" style="margin:0">${MAX_HABITS} habits is the max. Fewer habits, more finishing.</p>`}
+      <hr>
+      <h2>Reminders</h2>
+      <p class="muted" style="margin:0">These go into your phone's calendar, so they show up even when the app is closed. Calendar reminders can't tell whether you've already checked in, so the evening one shows up either way.</p>
+      <div class="times">
+        <div class="field"><label for="am">Morning</label><input id="am" type="time" value="${r.am}"></div>
+        <div class="field"><label for="pm">Evening</label><input id="pm" type="time" value="${r.pm}"></div>
+      </div>
+      <button class="btn ghost" data-a="ics">📅 Add reminders to my calendar</button>
+      <hr>
       <div class="field"><label for="startd">Start date</label><input id="startd" type="date" value="${S.start}" max="${today()}"></div>
-      <div class="row"><button class="btn ghost small" data-a="export">Save a backup</button>
-        <label class="btn ghost small" style="cursor:pointer">Load a backup<input type="file" accept="application/json" data-a="import" hidden></label></div>
-      <button class="link" data-a="reset" style="justify-self:start;color:#b2402c">${S.confirmReset ? "Tap again to erase everything" : "Start over from scratch"}</button>
+      <div class="row" style="margin:0"><button class="btn ghost small" data-a="export">Save a backup</button>
+        <label class="btn ghost small" style="cursor:pointer">Load a backup<input type="file" accept="application/json,.json" data-a="import" hidden></label></div>
+      <button class="link" data-a="reset" style="justify-self:start;color:#a1201a">${S.confirmReset ? "Tap again to erase everything" : "Start over from scratch"}</button>
     `);
   }
   function editRow(h) {
     return `<div class="edit-h" data-id="${h.id}">
-      <div class="two"><div class="field"><label>Name</label><input data-f="name" value="${esc(h.name)}"></div>
-      <div class="field"><label>Emoji</label><input data-f="em" value="${esc(h.em || "")}" maxlength="4"></div></div>
-      <div class="field"><label>Tiny version (counts)</label><input data-f="tiny" value="${esc(h.tiny)}"></div>
-      <div class="field"><label>Full version (bonus ★)</label><input data-f="full" value="${esc(h.full)}"></div>
-      ${S.habits.length > 1 ? `<button class="link" data-a="del-habit" data-id="${h.id}" style="justify-self:start">Remove this habit</button>` : ""}
+      <div class="two"><div class="field"><label>Habit</label><input data-f="name" value="${esc(h.name)}"></div>
+        <div class="field"><label>Emoji</label><input data-f="em" value="${esc(h.em || "")}" maxlength="8"></div></div>
+      <span class="lab">Ways to do it (any one counts)</span>
+      ${h.ways.map(w => `<div class="wayedit"><input class="field" style="padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--cream)" data-way="${w.id}" value="${esc(w.label)}" aria-label="Way">
+        ${h.ways.length > 1 ? `<button class="x" data-a="del-way" data-h="${h.id}" data-w="${w.id}" aria-label="Remove ${esc(w.label)}">✕</button>` : "<span></span>"}</div>`).join("")}
+      <div class="row" style="margin:0;justify-content:space-between">
+        <button class="btn ghost small" data-a="add-way" data-h="${h.id}">+ Add a way</button>
+        ${S.habits.length > 1 ? `<button class="link quiet" data-a="del-habit" data-h="${h.id}">Remove habit</button>` : ""}</div>
     </div>`;
   }
   function readEdits() {
     document.querySelectorAll(".edit-h").forEach(row => {
-      const h = S.habits.find(x => x.id === row.dataset.id);
-      if (!h) return;
+      const h = S.habits.find(x => x.id === row.dataset.id); if (!h) return;
       row.querySelectorAll("input[data-f]").forEach(inp => { const v = inp.value.trim(); if (v || inp.dataset.f === "em") h[inp.dataset.f] = v; });
+      row.querySelectorAll("input[data-way]").forEach(inp => { const w = h.ways.find(x => x.id === inp.dataset.way); const v = inp.value.trim(); if (w && v) w.label = v; });
     });
-    const sd = document.getElementById("startd");
-    if (sd && sd.value && sd.value <= today()) S.start = sd.value;
+    const sd = document.getElementById("startd"); if (sd && sd.value && sd.value <= today()) S.start = sd.value;
+    const am = document.getElementById("am"), pm = document.getElementById("pm");
+    if (am && am.value) S.remind.am = am.value;
+    if (pm && pm.value) S.remind.pm = pm.value;
+  }
+
+  // Two daily calendar events with an alert, for the days left in the challenge plus some slack.
+  function downloadIcs() {
+    const n = Math.min(countedDays().length, TOTAL), days = TOTAL - n + 15;
+    const d0 = today().replace(/-/g, ""), stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const url = location.href.split("#")[0];
+    const ev = (time, title, note) => [
+      "BEGIN:VEVENT", `UID:${uid()}-${d0}@75gentle`, `DTSTAMP:${stamp}`,
+      `DTSTART:${d0}T${time.replace(":", "")}00`, "DURATION:PT5M", `RRULE:FREQ=DAILY;COUNT=${days}`,
+      `SUMMARY:${title}`, `DESCRIPTION:${note}`, `URL:${url}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"];
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//75 Gentle//EN", "CALSCALE:GREGORIAN",
+      ...ev(S.remind.am, "☀️ 75 Gentle: pick today's way", "Any one way counts. Open 75 Gentle and pick the easiest."),
+      ...ev(S.remind.pm, "🌙 75 Gentle: did today count?", "If not yet, do the smallest way now. If you already did, nice. Ignore this."),
+      "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = "75-gentle-reminders.ics"; document.body.appendChild(a); a.click(); a.remove();
   }
 
   // ---------- actions ----------
-  const uid = () => Math.random().toString(36).slice(2, 9);
-
   document.addEventListener("click", e => {
-    const el = e.target.closest("[data-a]");
-    if (!el) return;
+    const el = e.target.closest("[data-a]"); if (!el) return;
     const a = el.dataset.a;
-    if (a === "close" && e.target !== el) return; // clicks inside the sheet
+    if (a === "close" && e.target !== el) return; // a tap inside the sheet, not on the backdrop
     if (a !== "reset" && S && S.confirmReset) S.confirmReset = false;
 
+    if (a === "tab") { tab = el.dataset.t; view = today(); window.scrollTo(0, 0); return render(); }
     if (a === "pick") {
       const nm = el.dataset.name;
       if (setupPicks.has(nm)) setupPicks.delete(nm); else if (setupPicks.size < MAX_HABITS) setupPicks.add(nm);
       return render();
     }
     if (a === "start") {
-      S = { start: today(), habits: PRESETS.filter(p => setupPicks.has(p.name)).map(p => ({ id: uid(), ...p })), days: {} };
-      save(); render(); return settingsSheet();
+      S = { start: today(), habits: PRESETS.filter(p => setupPicks.has(p.name)).map(mkHabit), days: {}, ackPhase: 0, remind: { am: "08:30", pm: "20:00" } };
+      save(); return render();
     }
-    if (a === "tap") {
-      const h = S.habits[+el.dataset.i];
-      const d = S.days[view] ||= { m: {} };
-      d.m ||= {};
+    if (a === "way") {
       const before = dayInfo(view).counts;
-      d.m[h.id] = ((d.m[h.id] || 0) + 1) % 3;
-      save();
-      const after = dayInfo(view).counts;
-      if (d.m[h.id] > 0) burst(el, d.m[h.id] === 2 ? "⭐" : "✨", 5);
-      if (!before && after) setTimeout(() => burst(document.querySelector(".ring"), "🎉", 14), 80);
-      return render();
+      const d = dayOf(view); d.w ||= {};
+      const list = d.w[el.dataset.h] ||= [];
+      const i = list.indexOf(el.dataset.w);
+      if (i >= 0) list.splice(i, 1); else list.push(el.dataset.w);
+      save(); render();
+      if (!before && dayInfo(view).counts) celebrate(view === today());
+      return;
     }
     if (a === "low") {
-      const d = S.days[view] ||= { m: {} };
-      d.low = !d.low; save(); return render();
+      const d = dayOf(view);
+      if (!d.low && lowLeft(view) < 1) return;
+      const before = dayInfo(view).counts;
+      d.low = !d.low; save(); render();
+      if (!before && dayInfo(view).counts) celebrate(view === today());
+      return;
     }
-    if (a === "view-yest") { view = addDays(today(), -1); return render(); }
+    if (a === "view-yest") { view = addDays(today(), -1); tab = "today"; return render(); }
     if (a === "view-today") { view = today(); return render(); }
-    if (a === "view-day") { view = el.dataset.k; return render(); }
+    if (a === "view-day") { view = el.dataset.k; tab = "today"; window.scrollTo(0, 0); return render(); }
     if (a === "ack-phase") { S.ackPhase = Math.floor(countedDays().length / PHASE) * PHASE; save(); return render(); }
     if (a === "levelup") { S.ackPhase = Math.floor(countedDays().length / PHASE) * PHASE; save(); render(); return settingsSheet(); }
     if (a === "settings") return settingsSheet();
-    if (a === "close") { readEdits(); save(); closeSheet(); return render(); }
-    if (a === "save-habits") { readEdits(); save(); closeSheet(); return render(); }
-    if (a === "add-habit") { readEdits(); S.habits.push({ id: uid(), em: "⭐", name: "New habit", tiny: "The smallest possible version", full: "The bigger version" }); save(); return settingsSheet(); }
-    if (a === "del-habit") { readEdits(); S.habits = S.habits.filter(h => h.id !== el.dataset.id); save(); return settingsSheet(); }
+    if (a === "close" || a === "save") { readEdits(); save(); closeSheet(); return render(); }
+    if (a === "add-habit") { readEdits(); S.habits.push({ id: uid(), em: "⭐", name: "New habit", ways: [{ id: uid(), label: "The easiest way to do it" }] }); save(); return settingsSheet(); }
+    if (a === "del-habit") { readEdits(); S.habits = S.habits.filter(h => h.id !== el.dataset.h); save(); return settingsSheet(); }
+    if (a === "add-way") { readEdits(); const h = S.habits.find(x => x.id === el.dataset.h); h.ways.push({ id: uid(), label: "Another way" }); save(); settingsSheet();
+      const inputs = document.querySelectorAll(`.edit-h[data-id="${h.id}"] input[data-way]`); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); } return; }
+    if (a === "del-way") { readEdits(); const h = S.habits.find(x => x.id === el.dataset.h); h.ways = h.ways.filter(w => w.id !== el.dataset.w); save(); return settingsSheet(); }
+    if (a === "ics") { readEdits(); save(); return downloadIcs(); }
     if (a === "export") {
       readEdits(); save();
-      const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
-      const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `75-gentle-${today()}.json`; link.click();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+      link.download = `75-gentle-${today()}.json`; document.body.appendChild(link); link.click(); link.remove();
       return;
     }
     if (a === "reset") {
       if (!S.confirmReset) { readEdits(); S.confirmReset = true; return settingsSheet(); }
-      try { localStorage.removeItem(KEY); } catch {}
-      S = null; closeSheet(); view = today(); return render();
+      try { localStorage.removeItem(KEY); localStorage.removeItem(OLD); } catch {}
+      S = null; closeSheet(); view = today(); tab = "today"; setupPicks = new Set(["Spanish"]); return render();
     }
+    if (a === "party") { el.remove(); return; }
   });
 
   document.addEventListener("change", e => {
@@ -414,28 +516,40 @@ h2 { font-size: 1.6rem; margin: 0; line-height: 1.15; font-weight: 800; letter-s
     const f = e.target.files[0]; if (!f) return;
     f.text().then(txt => {
       const d = JSON.parse(txt);
-      if (!d || !Array.isArray(d.habits) || !d.start) throw new Error("bad");
-      S = d; save(); closeSheet(); render();
-    }).catch(() => alert("That file doesn’t look like a 75 Gentle backup."));
+      if (!d || !Array.isArray(d.habits) || !d.start || !d.habits.every(h => Array.isArray(h.ways))) throw new Error("bad");
+      S = d; S.remind ||= { am: "08:30", pm: "20:00" }; save(); closeSheet(); render();
+    }).catch(() => alert("That file doesn't look like a 75 Gentle backup."));
   });
 
-  // Roll over at midnight if the app stays open.
+  // Coming back to the app the next day: start from today again.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && S && view !== today() && view !== addDays(today(), -1)) { view = today(); render(); }
   });
 
-  function burst(el, ch, n) {
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const r = el.getBoundingClientRect();
-    for (let i = 0; i < n; i++) {
-      const s = document.createElement("span");
-      s.className = "burst"; s.textContent = ch;
-      s.style.left = r.left + r.width / 2 + "px"; s.style.top = r.top + r.height / 2 + "px";
-      const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 70;
-      s.style.setProperty("--x", Math.cos(ang) * dist + "px"); s.style.setProperty("--y", Math.sin(ang) * dist - 30 + "px");
-      s.style.setProperty("--r", (Math.random() * 120 - 60) + "deg");
-      document.body.appendChild(s); setTimeout(() => s.remove(), 950);
+  function celebrate(isToday) {
+    const n = Math.min(countedDays().length, TOTAL);
+    const msg = n >= TOTAL ? "All 75. You actually did it." : n % PHASE === 0 ? `Phase ${n / PHASE} complete!` : isToday ? "That's the day. Anything else is extra." : "Yesterday counts now.";
+    const p = document.createElement("div");
+    p.className = "party"; p.dataset.a = "party"; p.setAttribute("role", "status");
+    p.innerHTML = `<div class="big"><div class="disp">${n >= TOTAL ? "75!" : `Day ${n}!`}</div><p>${msg}</p></div>`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 2200);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const colors = ["#a93b28", "#f2a63b", "#ee7d9f", "#fff3e6", "#2f6648"];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement("span");
+      c.className = "conf";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = colors[i % colors.length];
+      c.style.borderRadius = i % 3 ? "2px" : "50%";
+      c.style.animationDuration = 1.6 + Math.random() * 1.4 + "s";
+      c.style.animationDelay = Math.random() * .3 + "s";
+      c.style.setProperty("--dx", (Math.random() * 160 - 80) + "px");
+      c.style.setProperty("--rot", (Math.random() * 900 - 450) + "deg");
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3400);
     }
+    if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
   }
 
   render();
