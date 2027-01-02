@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Shrikhand&display=swap">
 <style>
 /* 75 Gentle, 70s retro: pink page, rust and orange, a checkerboard strip, Shrikhand headings.
-   Each habit is a short menu of ways to do it; any one counts. Progress only goes up. */
+   Goals fill up step by step; small goals are one tap. Progress only goes up. */
 :root {
   --bg: #f9bfcb; --card: #fff3e6; --card-2: #fbe1d0; --line: #eac5b2;
   --ink: #551a16; --muted: #7a3c35; --rust: #a93b28; --orange: #f2a63b; --hot: #ee7d9f;
@@ -129,6 +129,24 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
 .pick small { display: block; color: var(--muted); }
 .pick b { font-family: var(--display); font-weight: 400; font-size: 1.15rem; }
 
+
+/* Goal progress */
+.prog { position: relative; height: 14px; border-radius: 999px; background: var(--card-2); }
+.prog .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--orange); transition: width .35s; }
+.prog .fill.ok { background: var(--good); }
+.prog .mark { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--ink); opacity: .55; }
+.pct { font-family: var(--display); font-size: 1.25rem; color: var(--rust); }
+.habit.on .pct { color: var(--good); }
+.way small { font-weight: 600; opacity: .75; margin-left: 5px; }
+.way .pips { margin-left: 6px; letter-spacing: 2px; }
+.solo { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 0; }
+.solo .box { width: 40px; height: 40px; flex: none; border-radius: 12px; border: 3px solid var(--rust); display: grid; place-items: center; font-weight: 900; font-size: 1.2rem; color: var(--cream); background: var(--cream); }
+.habit.on .solo .box { background: var(--good); border-color: var(--good); }
+.toast { position: fixed; left: 50%; bottom: calc(var(--tabh) + 18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; background: var(--ink); color: var(--cream); padding: 10px 18px; border-radius: 999px; font-weight: 800; white-space: nowrap; animation: fadein .2s; }
+.partedit { display: grid; grid-template-columns: 1fr 58px 70px 36px; gap: 6px; align-items: center; }
+.partedit input, .edit-h select { padding: 10px 8px; border-radius: 10px; border: 2px solid var(--line); background: var(--cream); width: 100%; min-width: 0; font: inherit; color: inherit; }
+.partedit .h { font-size: .72rem; font-weight: 800; color: var(--muted); }
+
 /* Celebration */
 .party { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(249 191 203 / .82); animation: fadein .2s; }
 .party .big { text-align: center; padding: 28px 30px; background: var(--cream); border-radius: 30px 30px 30px 8px; transform: rotate(-3deg); animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); max-width: 86vw; }
@@ -152,29 +170,31 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
 <script>
 (() => {
   // ---------- data ----------
-  const KEY = "g75:v2", OLD = "g75:v1";
-  const TOTAL = 75, PHASE = 15, MAX_HABITS = 5, LOW_PER_WEEK = 1;
+  const KEY = "g75:v3";
+  const TOTAL = 75, PHASE = 15, MAX_GOALS = 5, MAX_PARTS = 8, LOW_PER_WEEK = 1;
 
-  // A habit is a short menu of ways to do it. Any one way, once, and the habit is done for the day.
+  // A goal is made of steps. Each step has a share of the goal and how many times a day it happens.
+  // A goal with one step done once is a plain one-and-done check. The goal counts for the day once
+  // its progress reaches countsAt (a percent).
   const PRESETS = [
-    { em: "🇪🇸", name: "Spanish", ways: ["Palteca", "30 min of Dreaming Spanish", "Speak out loud", "Journal in Spanish", "Book or take a lesson"] },
-    { em: "💪", name: "Move", ways: ["Workout", "A walk", "Stretch", "Dance in the kitchen"] },
-    { em: "📖", name: "Read", ways: ["A chapter", "10 pages", "An audiobook"] },
-    { em: "💧", name: "Water", ways: ["Finished my bottle", "Water with every meal"] },
-    { em: "🥦", name: "Eat well", ways: ["A meal with veggies", "Cooked at home", "Skipped the junk"] },
-    { em: "🌙", name: "Wind down", ways: ["Phone away before bed", "In bed on time", "Read instead of scrolling"] },
-    { em: "🧺", name: "Reset space", ways: ["10-minute tidy", "Dishes done", "Cleared one surface"] },
-    { em: "✍️", name: "Journal", ways: ["A few lines", "Gratitude list", "Brain dump"] },
+    { em: "🇪🇸", name: "Learn Spanish", countsAt: 60, parts: [["Palteca"], ["30 min of Dreaming Spanish"], ["Speak out loud"], ["Journal in Spanish"], ["Book or take a lesson"]] },
+    { em: "💪", name: "Work out", parts: [["Workout", 2]] },
+    { em: "👟", name: "10k steps", parts: [["10,000 steps"]] },
+    { em: "📖", name: "Read", parts: [["10 pages"]] },
+    { em: "💧", name: "Water", parts: [["Bottle of water", 3]] },
+    { em: "🥦", name: "Eat well", parts: [["Veggies with lunch"], ["Veggies with dinner"], ["No junk"]] },
+    { em: "🌙", name: "Wind down", parts: [["Phone away before bed"]] },
+    { em: "✍️", name: "Journal", parts: [["A few lines"]] },
   ];
 
   // A different line each day, picked by the day number.
   const LINES = [
-    "One thing counts. Pick the easiest one.", "You don't have to feel like it. You just have to start.", "Small and done beats big and someday.",
-    "Tired counts too. Do the tiny one.", "Today doesn't have to be impressive.", "Show up messy. Still counts.",
-    "Your brain likes new. Try a different way today.", "Two minutes in and it usually gets easier.", "Nobody's grading this. Just tick it.",
+    "Start with the easiest step.", "You don't have to feel like it. You just have to start.", "Small and done beats big and someday.",
+    "Tired counts too. Do the smallest one.", "Today doesn't have to be impressive.", "Show up messy. Still counts.",
+    "Your brain likes new. Start with a different step today.", "Two minutes in and it usually gets easier.", "Nobody's grading this. Just tick it.",
     "You came back. That's the whole trick.", "Progress here never goes backwards.", "Good enough is the goal today.",
     "Future you is going to be smug about this.", "Start before you're ready.", "Do it badly. It still counts.",
-    "Lower the bar until you can step over it.", "One check and you're allowed to stop.", "Consistency is mostly just returning.",
+    "Lower the bar until you can step over it.", "Hit the line and you're allowed to stop.", "Consistency is mostly just returning.",
     "Be the person who does the small thing.", "Body doubling counts. Call a friend and do it together.", "Put on a song. Done before it ends?",
     "You've done harder things than this.", "Make it fun or make it fast.", "Today's version of you is enough.",
   ];
@@ -187,47 +207,45 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
   function weekStart(k) { const d = parse(k); return addDays(k, -((d.getDay() + 6) % 7)); } // Monday
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const uid = () => Math.random().toString(36).slice(2, 9);
-  const mkHabit = p => ({ id: uid(), em: p.em, name: p.name, ways: p.ways.map(l => ({ id: uid(), label: l })) });
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const mkGoal = p => ({ id: uid(), em: p.em, name: p.name, countsAt: p.countsAt || 100,
+    parts: p.parts.map(([label, times]) => ({ id: uid(), label, times: times || 1, share: 1 })) });
 
   let S = load();
-  function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch {}
-    // Bring over a first-version challenge (tiny/full versions) if there is one.
-    try {
-      const o = JSON.parse(localStorage.getItem(OLD));
-      if (!o) return null;
-      const habits = o.habits.map(h => ({ id: h.id, em: h.em, name: h.name, ways: [h.tiny, h.full].filter(Boolean).map(l => ({ id: uid(), label: l })) }));
-      const days = {};
-      for (const [k, d] of Object.entries(o.days || {})) {
-        const w = {};
-        for (const h of habits) { const m = d.m && d.m[h.id]; if (m) w[h.id] = [h.ways[Math.min(m, h.ways.length) - 1].id]; }
-        days[k] = { w, low: !!d.low };
-      }
-      return { start: o.start, habits, days, ackPhase: o.ackPhase || 0, remind: { am: "08:30", pm: "20:00" } };
-    } catch { return null; }
-  }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 
-  const dayOf = k => S.days[k] || (S.days[k] = { w: {} });
-  function habitDone(k, h) { const d = S.days[k]; return !!(d && d.w && d.w[h.id] && d.w[h.id].length); }
-  // A day counts when every habit got one of its ways, or on a low-battery day when any one habit did.
+  // ---------- progress ----------
+  const isSimple = g => g.parts.length === 1;              // no "counts at" line needed
+  const countsAt = g => isSimple(g) ? 100 : clamp(g.countsAt || 100, 10, 100);
+  const shareSum = g => g.parts.reduce((a, p) => a + (p.share > 0 ? p.share : 0), 0) || 1;
+  const sharePct = (g, p) => Math.round((p.share > 0 ? p.share : 0) / shareSum(g) * 100);
+  const doneTimes = (k, g, p) => { const d = S.days[k]; return (d && d.w && d.w[g.id] && d.w[g.id][p.id]) || 0; };
+  function goalPct(k, g) {
+    const sum = shareSum(g);
+    const v = g.parts.reduce((a, p) => a + (p.share > 0 ? p.share : 0) * Math.min(doneTimes(k, g, p), p.times) / p.times, 0);
+    return Math.round(v / sum * 100);
+  }
+  const goalMet = (k, g) => goalPct(k, g) >= countsAt(g);
+
+  // A day counts when every goal reached its line, or on a low-battery day when any one goal did.
   function dayInfo(k) {
     const d = S.days[k] || {};
-    const doneN = S.habits.filter(h => habitDone(k, h)).length;
-    const low = !!d.low && S.habits.length > 1;
-    const counts = S.habits.length > 0 && (low ? doneN >= 1 : doneN === S.habits.length);
-    return { doneN, low, counts };
+    const met = S.goals.filter(g => goalMet(k, g)).length;
+    const low = !!d.low && S.goals.length > 1;
+    const counts = S.goals.length > 0 && (low ? met >= 1 : met === S.goals.length);
+    return { met, low, counts };
   }
   const countedDays = () => Object.keys(S.days).filter(k => k >= S.start && k <= today()).sort().filter(k => dayInfo(k).counts);
-  function phaseNote() {
-    const n = Math.min(countedDays().length, TOTAL), reached = Math.floor(n / PHASE) * PHASE;
-    return reached > 0 && n < TOTAL && reached > (S.ackPhase || 0) ? reached : 0;
-  }
   function lowLeft(k) {
     const ws = weekStart(k);
     let used = 0;
     for (let i = 0; i < 7; i++) { const x = addDays(ws, i); if (x !== k && S.days[x] && S.days[x].low) used++; }
     return Math.max(0, LOW_PER_WEEK - used);
+  }
+  function phaseNote() {
+    const n = Math.min(countedDays().length, TOTAL), reached = Math.floor(n / PHASE) * PHASE;
+    return reached > 0 && n < TOTAL && reached > (S.ackPhase || 0) ? reached : 0;
   }
 
   // ---------- render ----------
@@ -236,7 +254,7 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
   const sheet = document.getElementById("sheet");
   let tab = "today";
   let view = today(); // the day being checked off: today, or yesterday to catch up
-  let setupPicks = new Set(["Spanish"]);
+  let setupPicks = new Set(["Learn Spanish", "Work out", "10k steps"]);
 
   function render() {
     tabs.hidden = !S;
@@ -246,48 +264,68 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
     if (tab === "progress") renderProgress(); else renderToday();
   }
 
+  function pips(n, of) { return of > 1 ? `<span class="pips" aria-hidden="true">${"●".repeat(Math.min(n, of))}${"○".repeat(Math.max(0, of - n))}</span>` : ""; }
+
+  function goalCard(g) {
+    const pct = goalPct(view, g), met = pct >= countsAt(g);
+    if (isSimple(g)) {
+      const p = g.parts[0], n = doneTimes(view, g, p);
+      if (p.times === 1) {
+        // One and done: the whole card is the checkbox.
+        return `<section class="habit${met ? " on" : ""}"><button class="solo" data-a="part" data-g="${g.id}" data-p="${p.id}" aria-pressed="${met}">
+          <span class="box">${met ? "✓" : ""}</span><span class="em">${esc(g.em || "⭐")}</span>
+          <span style="flex:1"><span class="nm" style="display:block">${esc(g.name)}</span>${p.label !== g.name ? `<span class="muted" style="font-size:.92rem">${esc(p.label)}</span>` : ""}</span>
+        </button></section>`;
+      }
+      return `<section class="habit${met ? " on" : ""}">
+        <div class="hd"><span class="em">${esc(g.em || "⭐")}</span><span class="nm">${esc(g.name)}</span><span class="pct">${Math.min(n, p.times)}/${p.times}</span></div>
+        <div class="prog"><div class="fill${met ? " ok" : ""}" style="width:${pct}%"></div></div>
+        <div class="ways"><button class="way" data-a="part" data-g="${g.id}" data-p="${p.id}" aria-pressed="${n >= p.times}">${esc(p.label)}${pips(n, p.times)}</button></div>
+        <p class="sub" style="margin:0">${n >= p.times ? "All done. Tap again to reset." : `Tap each time you do it.`}</p>
+      </section>`;
+    }
+    const line = countsAt(g);
+    return `<section class="habit${met ? " on" : ""}">
+      <div class="hd"><span class="em">${esc(g.em || "⭐")}</span><span class="nm">${esc(g.name)}</span><span class="pct">${pct}%</span></div>
+      <div class="prog" title="Counts at ${line}%"><div class="fill${met ? " ok" : ""}" style="width:${pct}%"></div>${line < 100 ? `<span class="mark" style="left:calc(${line}% - 1.5px)"></span>` : ""}</div>
+      <p class="sub" style="margin:0">${pct >= 100 ? "100%! Every step done. 🎉" : met ? `Counts for today. Keep going for 100% if you want.` : `Counts at ${line}%. ${line - pct}% to go.`}</p>
+      <div class="ways">${g.parts.map(p => { const n = doneTimes(view, g, p);
+        return `<button class="way" data-a="part" data-g="${g.id}" data-p="${p.id}" aria-pressed="${n >= p.times}">${esc(p.label)}${pips(n, p.times)}<small>${sharePct(g, p)}%</small></button>`; }).join("")}</div>
+    </section>`;
+  }
+
   function renderToday() {
     const t = today(), isToday = view === t, yest = addDays(t, -1);
-    const done = countedDays(), n = Math.min(done.length, TOTAL);
+    const n = Math.min(countedDays().length, TOTAL);
     const info = dayInfo(view);
     const hr = new Date().getHours();
     const hello = hr < 12 ? "Good morning." : hr < 17 ? "Afternoon check-in." : "Evening check-in.";
     const line = LINES[(diff(S.start, t) + LINES.length * 10) % LINES.length];
     const missedYesterday = isToday && yest >= S.start && !dayInfo(yest).counts;
-    const canLow = S.habits.length > 1;
+    const canLow = S.goals.length > 1;
     const left = lowLeft(view);
 
     app.innerHTML = `
       <div class="top"><h1>75 Gentle</h1>
-        <button class="btn ghost small" data-a="settings" aria-label="Settings">Edit</button></div>
+        <button class="btn ghost small" data-a="settings" aria-label="Edit goals and settings">Edit</button></div>
 
       <div class="countrow">
         <span class="pill${info.counts ? " done" : ""}">${n} of ${TOTAL} days</span>
-        <span class="muted" style="font-weight:700">${n >= TOTAL ? "Finished!" : `Phase ${Math.min(Math.floor(n / PHASE), 4) + 1} of 5`}</span>
+        <span class="muted" style="font-weight:700">${n >= TOTAL ? "Finished!" : `${info.met} of ${S.goals.length} goals today`}</span>
       </div>
       ${isToday ? `<p class="line"><b>${hello}</b> ${esc(line)}</p>` : ""}
 
       ${!isToday ? `<div class="banner"><b>Filling in yesterday.</b> Tap what you did.
         <div class="row"><button class="btn small" data-a="view-today">Back to today</button></div></div>` : ""}
 
-
-      ${missedYesterday && !info.counts ? `<div class="banner low"><b>Yesterday slipped. That's okay.</b> Nothing reset. The one rule: don't miss two in a row. Any single way counts today.
+      ${missedYesterday && !info.counts ? `<div class="banner low"><b>Yesterday slipped. That's okay.</b> Nothing reset. The one rule: don't miss two in a row.
         <div class="row"><button class="btn ghost small" data-a="view-yest">Actually, I did something yesterday</button></div></div>` : ""}
 
-      ${S.habits.map(h => {
-        const d = S.days[view], got = (d && d.w && d.w[h.id]) || [];
-        const on = got.length > 0;
-        return `<section class="habit${on ? " on" : ""}">
-          <div class="hd"><span class="em">${esc(h.em || "⭐")}</span><span class="nm">${esc(h.name)}</span>
-            <span class="st">${on ? (got.length > 1 ? `✓ done +${got.length - 1} extra` : "✓ done") : ""}</span></div>
-          ${on ? "" : `<p class="sub">Any one of these counts:</p>`}
-          <div class="ways">${h.ways.map(w => `<button class="way" data-a="way" data-h="${h.id}" data-w="${w.id}" aria-pressed="${got.includes(w.id)}">${esc(w.label)}</button>`).join("")}</div>
-        </section>`;
-      }).join("")}
+      ${S.goals.map(goalCard).join("")}
 
       ${info.counts ? `<div class="banner win center"><b>${isToday ? "Today counts." : "Yesterday counts now."}</b> ${isToday ? "Anything else is extra. Go be a person." : ""}
           ${!isToday ? `<div class="row" style="justify-content:center"><button class="btn ghost small" data-a="view-today">Back to today</button></div>` : ""}</div>`
-        : canLow && info.low ? `<div class="banner low">🔋 <b>Low-battery day.</b> Just one habit today, any one, and the day counts.
+        : canLow && info.low ? `<div class="banner low">🔋 <b>Low-battery day.</b> Finish any one goal and today counts.
           <div class="row"><button class="btn ghost small" data-a="low">Never mind, I'm okay</button></div></div>`
         : canLow ? `<div class="center">${left > 0
             ? `<button class="link" data-a="low">🔋 Running on empty? Use this week's low-battery day</button>`
@@ -300,11 +338,10 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
   function renderProgress() {
     const t = today(), done = countedDays(), n = Math.min(done.length, TOTAL);
     const C = 2 * Math.PI * 42, started = diff(S.start, t), reached = phaseNote();
-    const counts = S.habits.map(h => ({ h, ways: h.ways.map(w => ({ w, c: Object.keys(S.days).filter(k => (S.days[k].w?.[h.id] || []).includes(w.id)).length })) }));
-    const max = Math.max(1, ...counts.flatMap(x => x.ways.map(y => y.c)));
+    const keys = Object.keys(S.days).filter(k => k >= S.start && k <= t);
     app.innerHTML = `
       <div class="top"><h1>Progress</h1></div>
-      ${reached ? `<div class="banner"><b>Phase ${reached / PHASE + 1} unlocked!</b> ${reached} days done. Getting samey? Add a new way to do a habit, or keep it exactly as it is.
+      ${reached ? `<div class="banner"><b>Phase ${reached / PHASE + 1} unlocked!</b> ${reached} days done. Getting samey? Add a new step to a goal, or keep it exactly as it is.
         <div class="row"><button class="btn small" data-a="ack-phase">Keep it as is</button><button class="btn ghost small" data-a="levelup">Add something new</button></div></div>` : ""}
       <section class="card hero">
         <div class="ring" aria-label="${n} of ${TOTAL} days">
@@ -323,9 +360,15 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
         <div class="path">${pathBeads(done)}</div>
         <div class="legend"><span><i style="background:var(--good)"></i>counted</span><span><i style="background:var(--low)"></i>low-battery day</span></div></section>
 
-      <section class="card"><h2>Your go-to ways</h2>
-        ${counts.map(x => `<p style="margin:12px 0 0;font-weight:800">${esc(x.h.em || "")} ${esc(x.h.name)}</p>
-          <div class="bars">${x.ways.map(y => `<div class="bar"><span>${esc(y.w.label)}</span><span class="muted">${y.c}×</span><div class="track"><div class="fill" style="width:${y.c / max * 100}%"></div></div></div>`).join("")}</div>`).join("")}
+      <section class="card"><h2>How it's going</h2>
+        ${S.goals.map(g => {
+          const hit = keys.filter(k => goalMet(k, g)).length;
+          const avg = keys.length ? Math.round(keys.reduce((a, k) => a + goalPct(k, g), 0) / Math.max(1, started + 1)) : 0;
+          const maxP = Math.max(1, ...g.parts.map(p => keys.filter(k => doneTimes(k, g, p) >= p.times).length));
+          return `<p style="margin:14px 0 0;font-weight:800">${esc(g.em || "")} ${esc(g.name)} <span class="muted" style="font-weight:600">· counted ${hit} day${hit === 1 ? "" : "s"}${isSimple(g) ? "" : ` · ${avg}% average`}</span></p>
+          ${isSimple(g) ? "" : `<div class="bars">${g.parts.map(p => { const c = keys.filter(k => doneTimes(k, g, p) >= p.times).length;
+            return `<div class="bar"><span>${esc(p.label)}</span><span class="muted">${c} day${c === 1 ? "" : "s"}</span><div class="track"><div class="fill" style="width:${c / maxP * 100}%"></div></div></div>`; }).join("")}</div>`}`;
+        }).join("")}
       </section>
     `;
   }
@@ -360,21 +403,25 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
   }
 
   // ---------- setup ----------
+  function presetLine(p) {
+    if (p.parts.length === 1) { const [l, t] = p.parts[0]; return t > 1 ? `${esc(l)}, ${t}× a day` : `One and done: ${esc(l)}`; }
+    return `${p.parts.length} steps, ${Math.round(100 / p.parts.length)}% each: ${p.parts.map(x => esc(x[0])).join(" · ")}`;
+  }
   function renderSetup() {
     app.innerHTML = `
       <h1>75 Gentle</h1>
       <h2>A 75-day challenge that bends instead of breaks.</h2>
       <div class="card" style="display:grid;gap:8px">
-        <div>✓ <b>Any one way counts.</b> Each habit has a few ways to do it. Pick whichever you feel like.</div>
+        <div>📊 <b>Big goals fill up step by step.</b> Each step is a share of the goal. You pick the percent that counts for the day.</div>
+        <div>✓ <b>Small goals are one tap.</b> Twice-a-day things get a tap each time.</div>
         <div>↗ <b>No starting over.</b> Miss a day and it just doesn't add. Your count never goes down.</div>
-        <div>🔋 <b>One low-battery day a week.</b> On a rough day, one habit is enough.</div>
-        <div>✨ <b>5 phases of 15 days.</b> Mix in something new if it gets samey.</div>
+        <div>🔋 <b>One low-battery day a week.</b> On a rough day, finishing one goal is enough.</div>
       </div>
-      <div class="top"><b>What are the 75 days for?</b><span class="muted">${setupPicks.size} of ${MAX_HABITS} max</span></div>
-      <p class="muted" style="margin:-10px 0 0;font-size:.95rem">One or two is plenty. You can rename anything and change the ways after.</p>
+      <div class="top"><b>Your goals for the 75 days</b><span class="muted">${setupPicks.size} of ${MAX_GOALS} max</span></div>
+      <p class="muted" style="margin:-10px 0 0;font-size:.95rem">You can rename anything and change the steps, shares and times after.</p>
       <div class="picks">${PRESETS.map(p => `
         <button class="pick" data-a="pick" data-name="${esc(p.name)}" aria-pressed="${setupPicks.has(p.name)}">
-          <span class="em">${p.em}</span><span><b>${esc(p.name)}</b><small>${p.ways.map(esc).join(" · ")}</small></span>
+          <span class="em">${p.em}</span><span><b>${esc(p.name)}</b><small>${presetLine(p)}</small></span>
         </button>`).join("")}</div>
       <button class="btn" data-a="start" ${setupPicks.size ? "" : "disabled style='opacity:.5'"}>Start today →</button>
     `;
@@ -387,9 +434,9 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
   function settingsSheet() {
     const r = S.remind || (S.remind = { am: "08:30", pm: "20:00" });
     openSheet(`
-      <div class="top"><h2>Your habits</h2><button class="btn small" data-a="save">Done</button></div>
-      <div style="display:grid;gap:10px">${S.habits.map(editRow).join("")}</div>
-      ${S.habits.length < MAX_HABITS ? `<button class="btn ghost" data-a="add-habit">+ Add a habit</button>` : `<p class="muted center" style="margin:0">${MAX_HABITS} habits is the max. Fewer habits, more finishing.</p>`}
+      <div class="top"><h2>Your goals</h2><button class="btn small" data-a="save">Done</button></div>
+      <div style="display:grid;gap:10px">${S.goals.map(editRow).join("")}</div>
+      ${S.goals.length < MAX_GOALS ? `<button class="btn ghost" data-a="add-goal">+ Add a goal</button>` : `<p class="muted center" style="margin:0">${MAX_GOALS} goals is the max. Fewer goals, more finishing.</p>`}
       <hr>
       <h2>Reminders</h2>
       <p class="muted" style="margin:0">These go into your phone's calendar, so they show up even when the app is closed. Calendar reminders can't tell whether you've already checked in, so the evening one shows up either way.</p>
@@ -405,29 +452,55 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
       <button class="link" data-a="reset" style="justify-self:start;color:#a1201a">${S.confirmReset ? "Tap again to erase everything" : "Start over from scratch"}</button>
     `);
   }
-  function editRow(h) {
-    return `<div class="edit-h" data-id="${h.id}">
-      <div class="two"><div class="field"><label>Habit</label><input data-f="name" value="${esc(h.name)}"></div>
-        <div class="field"><label>Emoji</label><input data-f="em" value="${esc(h.em || "")}" maxlength="8"></div></div>
-      <span class="lab">Ways to do it (any one counts)</span>
-      ${h.ways.map(w => `<div class="wayedit"><input class="field" style="padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--cream)" data-way="${w.id}" value="${esc(w.label)}" aria-label="Way">
-        ${h.ways.length > 1 ? `<button class="x" data-a="del-way" data-h="${h.id}" data-w="${w.id}" aria-label="Remove ${esc(w.label)}">✕</button>` : "<span></span>"}</div>`).join("")}
+  function editRow(g) {
+    const multi = g.parts.length > 1;
+    const opts = []; for (let v = 10; v <= 100; v += 10) opts.push(v);
+    return `<div class="edit-h" data-id="${g.id}">
+      <div class="two"><div class="field"><label>Goal</label><input data-f="name" value="${esc(g.name)}"></div>
+        <div class="field"><label>Emoji</label><input data-f="em" value="${esc(g.em || "")}" maxlength="8"></div></div>
+      <span class="lab">${multi ? "Steps: share of the goal, and times a day" : "What to do, and times a day"}</span>
+      <div class="partedit"><span class="h">Step</span><span class="h">Times</span><span class="h">${multi ? "Share %" : ""}</span><span></span></div>
+      ${g.parts.map(p => `<div class="partedit" data-part="${p.id}">
+        <input data-pf="label" value="${esc(p.label)}" aria-label="Step">
+        <input data-pf="times" type="number" inputmode="numeric" min="1" max="9" value="${p.times}" aria-label="Times a day">
+        ${multi ? `<input data-pf="share" type="number" inputmode="numeric" min="0" max="100" value="${sharePct(g, p)}" aria-label="Share of goal in percent">` : "<span></span>"}
+        ${multi ? `<button class="x" data-a="del-part" data-g="${g.id}" data-p="${p.id}" aria-label="Remove ${esc(p.label)}">✕</button>` : "<span></span>"}
+      </div>`).join("")}
+      ${multi ? `<p class="muted" style="margin:0;font-size:.85rem" data-total>Shares add up to ${g.parts.reduce((a, p) => a + sharePct(g, p), 0)}%. If they don't make 100, they get scaled to fit.</p>
+        <div class="field"><label>Counts for the day at</label><select data-f="countsAt">${opts.map(v => `<option value="${v}"${v === countsAt(g) ? " selected" : ""}>${v}%</option>`).join("")}</select></div>` : ""}
       <div class="row" style="margin:0;justify-content:space-between">
-        <button class="btn ghost small" data-a="add-way" data-h="${h.id}">+ Add a way</button>
-        ${S.habits.length > 1 ? `<button class="link quiet" data-a="del-habit" data-h="${h.id}">Remove habit</button>` : ""}</div>
+        ${g.parts.length < MAX_PARTS ? `<button class="btn ghost small" data-a="add-part" data-g="${g.id}">+ Add a step</button>` : "<span></span>"}
+        ${S.goals.length > 1 ? `<button class="link quiet" data-a="del-goal" data-g="${g.id}">Remove goal</button>` : ""}</div>
     </div>`;
   }
   function readEdits() {
     document.querySelectorAll(".edit-h").forEach(row => {
-      const h = S.habits.find(x => x.id === row.dataset.id); if (!h) return;
-      row.querySelectorAll("input[data-f]").forEach(inp => { const v = inp.value.trim(); if (v || inp.dataset.f === "em") h[inp.dataset.f] = v; });
-      row.querySelectorAll("input[data-way]").forEach(inp => { const w = h.ways.find(x => x.id === inp.dataset.way); const v = inp.value.trim(); if (w && v) w.label = v; });
+      const g = S.goals.find(x => x.id === row.dataset.id); if (!g) return;
+      row.querySelectorAll("[data-f]").forEach(inp => {
+        const v = inp.value.trim();
+        if (inp.dataset.f === "countsAt") g.countsAt = clamp(+v || 100, 10, 100);
+        else if (v || inp.dataset.f === "em") g[inp.dataset.f] = v;
+      });
+      row.querySelectorAll("[data-part]").forEach(pr => {
+        const p = g.parts.find(x => x.id === pr.dataset.part); if (!p) return;
+        const l = pr.querySelector('[data-pf="label"]').value.trim(); if (l) p.label = l;
+        p.times = clamp(Math.round(+pr.querySelector('[data-pf="times"]').value || 1), 1, 9);
+        const sh = pr.querySelector('[data-pf="share"]'); if (sh) p.share = clamp(+sh.value || 0, 0, 100);
+      });
+      if (g.parts.every(p => !(p.share > 0))) g.parts.forEach(p => p.share = 1);
     });
     const sd = document.getElementById("startd"); if (sd && sd.value && sd.value <= today()) S.start = sd.value;
     const am = document.getElementById("am"), pm = document.getElementById("pm");
     if (am && am.value) S.remind.am = am.value;
     if (pm && pm.value) S.remind.pm = pm.value;
   }
+  // Keep the "shares add up to" line live while typing.
+  document.addEventListener("input", e => {
+    if (e.target.dataset.pf !== "share") return;
+    const row = e.target.closest(".edit-h"), tot = row.querySelector("[data-total]");
+    const sum = [...row.querySelectorAll('[data-pf="share"]')].reduce((a, i) => a + (+i.value || 0), 0);
+    if (tot) tot.textContent = `Shares add up to ${sum}%.${sum === 100 ? "" : " That's fine; they get scaled to fit 100."}`;
+  });
 
   // Two daily calendar events with an alert, for the days left in the challenge plus some slack.
   function downloadIcs() {
@@ -440,8 +513,8 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
       `SUMMARY:${title}`, `DESCRIPTION:${note}`, `URL:${url}`,
       "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"];
     const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//75 Gentle//EN", "CALSCALE:GREGORIAN",
-      ...ev(S.remind.am, "☀️ 75 Gentle: pick today's way", "Any one way counts. Open 75 Gentle and pick the easiest."),
-      ...ev(S.remind.pm, "🌙 75 Gentle: did today count?", "If not yet, do the smallest way now. If you already did, nice. Ignore this."),
+      ...ev(S.remind.am, "☀️ 75 Gentle: what's first today?", "Open 75 Gentle and start with the easiest step."),
+      ...ev(S.remind.pm, "🌙 75 Gentle: did today count?", "If not yet, knock out the quickest step now. If you already did, nice. Ignore this."),
       "END:VCALENDAR"].join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
@@ -458,25 +531,27 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
     if (a === "tab") { tab = el.dataset.t; view = today(); window.scrollTo(0, 0); return render(); }
     if (a === "pick") {
       const nm = el.dataset.name;
-      if (setupPicks.has(nm)) setupPicks.delete(nm); else if (setupPicks.size < MAX_HABITS) setupPicks.add(nm);
+      if (setupPicks.has(nm)) setupPicks.delete(nm); else if (setupPicks.size < MAX_GOALS) setupPicks.add(nm);
       return render();
     }
     if (a === "start") {
-      S = { start: today(), habits: PRESETS.filter(p => setupPicks.has(p.name)).map(mkHabit), days: {}, ackPhase: 0, remind: { am: "08:30", pm: "20:00" } };
+      S = { start: today(), goals: PRESETS.filter(p => setupPicks.has(p.name)).map(mkGoal), days: {}, ackPhase: 0, remind: { am: "08:30", pm: "20:00" } };
       save(); return render();
     }
-    if (a === "way") {
-      const before = dayInfo(view).counts;
-      const d = dayOf(view); d.w ||= {};
-      const list = d.w[el.dataset.h] ||= [];
-      const i = list.indexOf(el.dataset.w);
-      if (i >= 0) list.splice(i, 1); else list.push(el.dataset.w);
+    if (a === "part") {
+      const g = S.goals.find(x => x.id === el.dataset.g), p = g && g.parts.find(x => x.id === el.dataset.p); if (!p) return;
+      const before = dayInfo(view).counts, metBefore = goalMet(view, g), pctBefore = goalPct(view, g);
+      const d = S.days[view] || (S.days[view] = {}); d.w ||= {}; d.w[g.id] ||= {};
+      const n = d.w[g.id][p.id] || 0;
+      d.w[g.id][p.id] = n >= p.times ? 0 : n + 1; // tap adds one; past the target it resets
       save(); render();
       if (!before && dayInfo(view).counts) celebrate(view === today());
+      else if (!isSimple(g) && pctBefore < 100 && goalPct(view, g) >= 100) toast(`${g.name}: 100%! 🎉`);
+      else if (!metBefore && goalMet(view, g)) toast(`${g.name} counts ✓`);
       return;
     }
     if (a === "low") {
-      const d = dayOf(view);
+      const d = S.days[view] || (S.days[view] = {});
       if (!d.low && lowLeft(view) < 1) return;
       const before = dayInfo(view).counts;
       d.low = !d.low; save(); render();
@@ -490,11 +565,20 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
     if (a === "levelup") { S.ackPhase = Math.floor(countedDays().length / PHASE) * PHASE; save(); render(); return settingsSheet(); }
     if (a === "settings") return settingsSheet();
     if (a === "close" || a === "save") { readEdits(); save(); closeSheet(); return render(); }
-    if (a === "add-habit") { readEdits(); S.habits.push({ id: uid(), em: "⭐", name: "New habit", ways: [{ id: uid(), label: "The easiest way to do it" }] }); save(); return settingsSheet(); }
-    if (a === "del-habit") { readEdits(); S.habits = S.habits.filter(h => h.id !== el.dataset.h); save(); return settingsSheet(); }
-    if (a === "add-way") { readEdits(); const h = S.habits.find(x => x.id === el.dataset.h); h.ways.push({ id: uid(), label: "Another way" }); save(); settingsSheet();
-      const inputs = document.querySelectorAll(`.edit-h[data-id="${h.id}"] input[data-way]`); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); } return; }
-    if (a === "del-way") { readEdits(); const h = S.habits.find(x => x.id === el.dataset.h); h.ways = h.ways.filter(w => w.id !== el.dataset.w); save(); return settingsSheet(); }
+    if (a === "add-goal") { readEdits(); S.goals.push({ id: uid(), em: "⭐", name: "New goal", countsAt: 100, parts: [{ id: uid(), label: "What to do", times: 1, share: 1 }] }); save(); return settingsSheet(); }
+    if (a === "del-goal") { readEdits(); S.goals = S.goals.filter(g => g.id !== el.dataset.g); save(); return settingsSheet(); }
+    if (a === "add-part") {
+      readEdits();
+      const g = S.goals.find(x => x.id === el.dataset.g);
+      // New steps get an even share: reset shares to equal so the percentages stay easy to read.
+      g.parts.forEach(p => p.share = 1);
+      if (g.parts.length === 1) g.countsAt = 100;
+      g.parts.push({ id: uid(), label: "Another step", times: 1, share: 1 });
+      save(); settingsSheet();
+      const inputs = document.querySelectorAll(`.edit-h[data-id="${g.id}"] [data-pf="label"]`); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); }
+      return;
+    }
+    if (a === "del-part") { readEdits(); const g = S.goals.find(x => x.id === el.dataset.g); g.parts = g.parts.filter(p => p.id !== el.dataset.p); save(); return settingsSheet(); }
     if (a === "ics") { readEdits(); save(); return downloadIcs(); }
     if (a === "export") {
       readEdits(); save();
@@ -505,8 +589,8 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
     }
     if (a === "reset") {
       if (!S.confirmReset) { readEdits(); S.confirmReset = true; return settingsSheet(); }
-      try { localStorage.removeItem(KEY); localStorage.removeItem(OLD); } catch {}
-      S = null; closeSheet(); view = today(); tab = "today"; setupPicks = new Set(["Spanish"]); return render();
+      try { localStorage.removeItem(KEY); } catch {}
+      S = null; closeSheet(); view = today(); tab = "today"; setupPicks = new Set(["Learn Spanish", "Work out", "10k steps"]); return render();
     }
     if (a === "party") { el.remove(); return; }
   });
@@ -516,8 +600,8 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
     const f = e.target.files[0]; if (!f) return;
     f.text().then(txt => {
       const d = JSON.parse(txt);
-      if (!d || !Array.isArray(d.habits) || !d.start || !d.habits.every(h => Array.isArray(h.ways))) throw new Error("bad");
-      S = d; S.remind ||= { am: "08:30", pm: "20:00" }; save(); closeSheet(); render();
+      if (!d || !Array.isArray(d.goals) || !d.start || !d.goals.every(g => Array.isArray(g.parts) && g.parts.length)) throw new Error("bad");
+      S = d; S.days ||= {}; S.remind ||= { am: "08:30", pm: "20:00" }; save(); closeSheet(); render();
     }).catch(() => alert("That file doesn't look like a 75 Gentle backup."));
   });
 
@@ -525,6 +609,13 @@ hr { border: 0; border-top: 2px dashed var(--line); width: 100%; margin: 4px 0; 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && S && view !== today() && view !== addDays(today(), -1)) { view = today(); render(); }
   });
+
+  function toast(msg) {
+    document.querySelectorAll(".toast").forEach(t => t.remove());
+    const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
+    if (navigator.vibrate) navigator.vibrate(20);
+  }
 
   function celebrate(isToday) {
     const n = Math.min(countedDays().length, TOTAL);

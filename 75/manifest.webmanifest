@@ -1,7 +1,7 @@
 {
   "name": "75 Gentle",
   "short_name": "75 Gentle",
-  "description": "A 75-day challenge where any one way counts and nothing resets.",
+  "description": "A 75-day challenge with step-by-step goals and no resets.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
