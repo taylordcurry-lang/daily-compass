@@ -425,13 +425,19 @@ label.btn { cursor: pointer; display: inline-block; }
 .gcard.solo .ghead { align-items: center; }
 .linkbtn.quiet { color: var(--muted); font-weight: 700; font-size: .9rem; }
 .wa { display: grid; gap: 10px; }
-.wa-day { background: var(--surface-2); border-radius: 16px; padding: 10px 14px 12px; display: grid; gap: 6px; }
+.wa-day { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 14px 12px; display: grid; gap: 6px; }
 .wa-day.today { background: var(--accent-soft); }
 .wa-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; border-bottom: 1.5px solid var(--line); }
 .wa-head b { font-family: var(--display, inherit); font-size: 1.08rem; }
 .wa-day.today .wa-head b { color: var(--accent); }
 .wa-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.wa-line.late b, .wa-line.late .note { color: var(--late); }
+.wa-appt, .wa-bill { border-radius: 12px; padding: 8px 12px; border-left: 5px solid var(--strong); background: var(--tint); }
+.wa-appt { --tint: var(--pm); --strong: var(--pm-strong); }
+.wa-bill { --tint: var(--any); --strong: var(--any-strong); }
+.wa-appt b, .wa-bill b { color: var(--strong); }
+.wa-appt .note, .wa-bill .note { color: var(--strong); font-weight: 700; }
+.wa-bill.late { --tint: var(--late-soft); --strong: var(--late); }
+.wa-day.today .wa-appt, .wa-day.today .wa-bill { background: var(--surface); }
 .gswaps { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gmini-btn.ghost { background: none; border: 1.5px solid var(--line); color: var(--muted); }
 .gedit-line.small { font-size: .82rem; font-weight: 700; color: var(--muted); }
@@ -977,9 +983,9 @@ footer { font-size: .82rem; color: var(--muted); text-align: center; }
     const blocks = days.map((k, i) => {
       const items = [];
       for (const a of A().items.filter(a => a.status === "approved" && a.date === k).sort(byWhen))
-        items.push(`<div class="wa-line appt"><span>📅 <b>${esc(a.title || "Appointment")}</b></span><span class="note">${timeLabel(a.time)}${a.location ? ` · ${esc(a.location)}` : ""}</span></div>`);
+        items.push(`<div class="wa-line wa-appt"><span>📅 <b>${esc(a.title || "Appointment")}</b></span><span class="note">${timeLabel(a.time)}${a.location ? ` · ${esc(a.location)}` : ""}</span></div>`);
       for (const { b, o } of bills.filter(({ o }) => o.due === k || (i === 0 && o.due < k)))
-        items.push(`<div class="wa-line bill${o.days < 0 ? " late" : ""}"><span>💵 <b>${esc(b.name)}</b> ${usd(b.amount)}</span><span class="note">${b.autopay ? "autopay" : o.days < 0 ? `${-o.days} day${o.days === -1 ? "" : "s"} late` : "to pay"}</span></div>`);
+        items.push(`<div class="wa-line wa-bill${o.days < 0 ? " late" : ""}"><span>💵 <b>${esc(b.name)}</b> ${usd(b.amount)}</span><span class="note">${b.autopay ? "autopay" : o.days < 0 ? `${-o.days} day${o.days === -1 ? "" : "s"} late` : "to pay"}</span></div>`);
       for (const s of ["am", "pm"]) { const c = workoutPlan()[s]?.days[fromKey(k).getDay()];
         if (c && !c.rest) items.push(`<div class="wa-line"><span>${SLOT_EMOJI[s]} ${esc(c.what === "Today's class" ? `${cellApp(s, c)} class` : c.what || "Workout")}</span></div>`); }
       return `<div class="wa-day${i === 0 ? " today" : ""}">
