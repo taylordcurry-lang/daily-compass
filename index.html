@@ -431,13 +431,11 @@ label.btn { cursor: pointer; display: inline-block; }
 .wa-head b { font-family: var(--display, inherit); font-size: 1.08rem; }
 .wa-day.today .wa-head b { color: var(--accent); }
 .wa-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.wa-appt, .wa-bill { border-radius: 12px; padding: 8px 12px; border-left: 5px solid var(--strong); background: var(--tint); }
-.wa-appt { --tint: var(--pm); --strong: var(--pm-strong); }
-.wa-bill { --tint: var(--any); --strong: var(--any-strong); }
+.wa-appt { --strong: var(--pm-strong); }
+.wa-bill { --strong: var(--any-strong); }
 .wa-appt b, .wa-bill b { color: var(--strong); }
 .wa-appt .note, .wa-bill .note { color: var(--strong); font-weight: 700; }
-.wa-bill.late { --tint: var(--late-soft); --strong: var(--late); }
-.wa-day.today .wa-appt, .wa-day.today .wa-bill { background: var(--surface); }
+.wa-bill.late { --strong: var(--late); }
 .gswaps { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gmini-btn.ghost { background: none; border: 1.5px solid var(--line); color: var(--muted); }
 .gedit-line.small { font-size: .82rem; font-weight: 700; color: var(--muted); }
